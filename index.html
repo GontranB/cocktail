@@ -3,423 +3,738 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
-<title>Carnet de cocktails</title>
-<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cocktails">
+<meta name="robots" content="noindex">
+<title>Carnet de cocktails</title>
+<script>try{var t=localStorage.getItem('carnet.theme')||'auto';document.documentElement.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
-/* Charte Gontran, thème bleu : noir, blanc, gris et un seul bleu, réservé à l'action et à l'état actif.
-   Colonne unique pour iPhone, deux colonnes de fiches sur iPad. */
+/* Contrat : Gontran, au bar sur iPhone ou en planification sur iPad.
+   Tâche principale : savoir quoi faire ce soir avec ce qu'il a. Puis retrouver une recette, suivre les essais, savoir quoi racheter.
+   La version banale serait une seule liste filtrable; ici chaque usage a sa page, et la page d'accueil part du bar.
+   Charte Gontran (thème bleu) + gabarit multipages : un seul bleu, rayons 8 / 16 / pilule, icônes Phosphor, clair et sombre. */
 :root{
-  --accent:#5B8DBE; --accent-dark:#3F6E9C; --accent-08:rgba(91,141,190,.08); --accent-35:rgba(91,141,190,.35);
-  --ink:#111111; --ink-soft:#6E6E6E; --paper:#FFFFFF; --card:#F1F1F1; --paper-alt:#EDEDED; --paper-dark:#E6E6E6;
-  --line:#E0E0E0; --ink-10:rgba(17,17,17,.10); --gray:#A3A3A3; --muted:#C2C2C2; --danger:#B0473A; --danger-light:#FBF1EF;
-  --font:Arial,Helvetica,sans-serif;
-  --r-ctl:8px; --r-card:16px; --r-pill:999px;
-  --sh-card:0 1px 3px rgba(0,0,0,.06); --focus:0 0 0 2px #FFF,0 0 0 4px #3F6E9C;
-  --ease-out:cubic-bezier(.23,1,.32,1);
   color-scheme:light;
+  --paper:#FFFFFF; --card:#F1F1F1; --ctl:#FFFFFF; --sheet:#FFFFFF; --ink:#111111; --mut:#6E6E6E; --nav:#6E6E6E;
+  --line:#E0E0E0; --soft:#E6E6E6; --chip:#EDEDED; --open:#A3A3A3; --closed:#C2C2C2; --seg:#E6E6E6; --seg-on:#FFFFFF;
+  --accent:#5B8DBE; --accent-txt:#3F6E9C; --accent-08:rgba(91,141,190,.08); --accent-12:rgba(91,141,190,.12); --accent-35:rgba(91,141,190,.35);
+  --on-accent:#F1F1F1; --ink-10:rgba(17,17,17,.10); --ink-12:rgba(17,17,17,.12); --mut-12:rgba(110,110,110,.12);
+  --danger:#B0473A; --danger-bg:#FBF1EF;
+  --sh:0 1px 3px rgba(0,0,0,.06); --sh-sheet:0 8px 32px rgba(0,0,0,.12); --seg-sh:0 1px 3px rgba(0,0,0,.08);
+  --focus:0 0 0 2px #FFFFFF,0 0 0 4px #3F6E9C; --scrim:rgba(0,0,0,.32);
+  --font:Arial,Helvetica,sans-serif;
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --paper:#121212; --card:#1E1E1E; --ctl:#2A2A2A; --sheet:#1E1E1E; --ink:#F2F2F2; --mut:#A8A8A8; --nav:#A8A8A8;
+  --line:#3A3A3A; --soft:#2C2C2C; --chip:#262626; --open:#6E6E6E; --closed:#4A4A4A; --seg:#2A2A2A; --seg-on:#3A3A3A;
+  --accent-txt:#8DB4DC; --accent-08:rgba(91,141,190,.16); --accent-12:rgba(91,141,190,.22); --accent-35:rgba(91,141,190,.5);
+  --ink-10:rgba(242,242,242,.10); --ink-12:rgba(242,242,242,.14); --mut-12:rgba(168,168,168,.16);
+  --danger:#E8958A; --danger-bg:#2A1A18;
+  --sh:0 1px 3px rgba(0,0,0,.5); --sh-sheet:0 8px 32px rgba(0,0,0,.6); --seg-sh:none;
+  --focus:0 0 0 2px #121212,0 0 0 4px #8DB4DC; --scrim:rgba(0,0,0,.55);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;background:var(--paper)}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/24px var(--font)}
-.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:24px;
-  padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
-header{padding-top:8px}
-h1{font:700 24px/30px var(--font);margin:0;text-wrap:balance;display:flex;align-items:center;gap:8px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/24px var(--font);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .ic.hd{color:var(--accent)}
-.lbl{display:inline-flex;align-items:center;gap:4px}
-.meta .lbl .ic,.src .ic{color:var(--ink-soft)}
 button,select,input{font:inherit;color:inherit}
-button,.chip,summary,.toggle{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,.pill,.row,.seg button,.rail button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :focus{outline:none}
 :focus-visible{box-shadow:var(--focus)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:8px 16px;border-radius:var(--r-ctl);
-  border:1px solid var(--line);background:var(--card);font:500 14px/20px var(--font);cursor:pointer;
-  transition:transform 140ms var(--ease-out)}
-.btn:active{transform:scale(.97)}
-.btn.main{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
-.btn:disabled{opacity:.5;cursor:default;transform:none}
-.searchbox{position:relative}
-.searchbox .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-soft);pointer-events:none}
-.search{width:100%;min-height:48px;padding:12px 12px 12px 40px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--card);font-size:16px;-webkit-appearance:none;appearance:none}
-.search::placeholder{color:var(--ink-soft)}
-.search:focus-visible{background:var(--paper)}
-.filters{display:flex;flex-direction:column;gap:16px}
-.group{display:flex;flex-direction:column;gap:8px;min-width:0}
-.glabel{font:700 14px/20px var(--font);color:var(--ink);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.glabel small{font:400 12px/16px var(--font);color:var(--ink-soft)}
-.chips{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 16px 4px;margin:0 -16px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-@media (min-width:900px){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0}}
-.chip{flex:none;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--accent-35);background:var(--accent-08);color:var(--accent-dark);border-radius:var(--r-pill);
-  padding:8px 16px;font:400 14px/20px var(--font);cursor:pointer;white-space:nowrap;
-  transition:transform 140ms var(--ease-out)}
-.chip:active{transform:scale(.97)}
-.chip .n{margin-left:8px;font-variant-numeric:tabular-nums}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
-.chip.zero{color:var(--ink-soft);background:var(--paper);border-color:var(--line)}
-.toggle{display:flex;align-items:center;gap:12px;min-height:44px;padding:12px;border-radius:var(--r-card);background:var(--card);cursor:pointer}
-.toggle input{width:22px;height:22px;accent-color:var(--accent);flex:none;margin:0}
-.toggle span{font-weight:700}
-.toggle .t1{display:flex;align-items:center;gap:4px}
-.toggle span small{display:block;font:400 12px/16px var(--font);color:var(--ink-soft)}
-details>summary{list-style:none;cursor:pointer}
-details>summary::-webkit-details-marker{display:none}
-.caret{transition:transform 200ms var(--ease-out);color:var(--ink-soft)}
-details[open]>summary .caret{transform:rotate(180deg)}
-details.more{border-radius:var(--r-card);background:var(--card)}
-details.more>summary{display:flex;align-items:center;gap:4px;min-height:44px;padding:12px;font:700 14px/20px var(--font)}
-details.more>summary .grow{flex:1}
-details.more .inner{padding:4px 12px 12px;display:flex;flex-direction:column;gap:16px}
-details.more .chips{margin:0 -12px;padding:2px 12px 4px}
-@media (min-width:900px){details.more .chips{margin:0}}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:480px){.row2{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+
+/* ---------- Menu d'icônes ---------- */
+.rail{position:fixed;left:calc(8px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
+.rail button{width:48px;height:48px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--nav);cursor:pointer;position:relative;padding:0;transition:transform 120ms var(--ease-out)}
+.rail button:active{transform:scale(.97)}
+.rail svg{width:26px;height:26px}
+.rail .on{display:none}
+.rail button[aria-current=page] .off{display:none}
+.rail button[aria-current=page] .on{display:block;width:32px;height:32px}
+.rail button[aria-current=page]{color:var(--accent-txt);background:var(--accent-08)}
+.rail .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+@media (hover:hover) and (pointer:fine){.rail button:not([aria-current]):hover{color:var(--ink);background:var(--ink-10)}}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 48px 88px}
+@media (max-width:600px){.rail{padding:6px 4px}.rail button{width:44px;height:44px}.wrap{padding-left:68px;padding-right:10px}}
+@media (max-height:460px){.rail{gap:0;padding:4px}.rail button{height:42px}}
+
+/* ---------- Pages ---------- */
+section[data-v]{display:none;flex-direction:column;gap:24px}
+section[data-v].on{display:flex}
+.ph h1{font:700 24px/30px var(--font);margin:0;text-wrap:balance}
+.ph p{margin:4px 0 0;font:400 14px/20px var(--font);color:var(--mut)}
+.ph p b{color:var(--ink)}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font:700 20px/26px var(--font);margin:0;display:flex;align-items:center;gap:4px}
+.card h3{font:700 16px/24px var(--font);margin:0;display:flex;align-items:center;gap:4px}
+.help{font:400 12px/16px var(--font);color:var(--mut);margin:0}
+.small{font:400 14px/20px var(--font);color:var(--mut);margin:0}
+.grid2{display:grid;grid-template-columns:1fr;gap:24px}
+@media (min-width:900px){.grid2{grid-template-columns:1fr 1fr;align-items:start}}
+
+/* ---------- Pastilles de filtre ---------- */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills.scroll{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.pills.scroll::-webkit-scrollbar{display:none}
+@media (min-width:900px){.pills.scroll{flex-wrap:wrap;overflow:visible;margin:0;padding:0}}
+.pill{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--accent-35);background:var(--accent-08);color:var(--accent-txt);font:400 14px/20px var(--font);cursor:pointer;white-space:nowrap;transition:transform 140ms var(--ease-out)}
+.pill:active{transform:scale(.97)}
+.pill .n{font-variant-numeric:tabular-nums}
+.pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.pill.zero{background:transparent;border-color:var(--line);color:var(--mut)}
+@media (hover:hover) and (pointer:fine){.pill:not([aria-pressed=true]):hover{border-color:var(--accent)}}
+
+/* ---------- Champs, boutons, contrôle segmenté ---------- */
+.search{position:relative}
+.search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.search input{width:100%;min-height:48px;padding:12px 12px 12px 40px;border:1px solid var(--line);border-radius:8px;background:var(--ctl);font-size:16px;-webkit-appearance:none;appearance:none}
+.search input::placeholder{color:var(--mut)}
+select,.field input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--ctl);font-size:16px;width:100%}
+label.lbl{font:700 14px/20px var(--font);display:flex;align-items:center;gap:4px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.fields{grid-template-columns:1fr}}
 .field{display:flex;flex-direction:column;gap:8px;min-width:0}
-.field select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);width:100%;font-size:16px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
-.count{font:400 14px/20px var(--font);color:var(--ink-soft)}
-.count b{font:700 30px/36px var(--font);color:var(--ink);font-variant-numeric:tabular-nums;margin-right:4px}
-.list{display:grid;grid-template-columns:1fr;gap:12px;margin:0;padding:0;list-style:none;align-items:start}
-@media (min-width:900px){.list{grid-template-columns:1fr 1fr}}
-.card{background:var(--card);border-radius:var(--r-ctl);border-left:6px solid var(--ink-soft);overflow:hidden;min-width:0}
-.card.ok{border-left-color:var(--ink)} .card.warn{border-left-color:var(--accent)} .card.todo{border-left-color:var(--ink-soft)}
-.card>details>summary{padding:12px;display:flex;flex-direction:column;gap:8px;transition:transform 140ms var(--ease-out)}
-.card>details>summary:active{transform:scale(.97)}
-.card>details[open]>summary:active{transform:none}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.name{font:700 20px/26px var(--font);margin:0;text-wrap:balance;overflow-wrap:anywhere}
-.stars{flex:none;display:inline-flex;gap:0;padding-top:4px;font-size:14px;line-height:1;white-space:nowrap}
-.stars .on{color:var(--accent)} .stars .off{color:var(--muted)}
-.stars.none{font:400 12px/16px var(--font);color:var(--ink-soft);padding-top:4px}
-.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:400 14px/20px var(--font);color:var(--ink-soft)}
-/* Statuts de la charte : Validée = terminé (ink), Testée – à ajuster = en cours (accent), À tester = à faire (ink-soft) */
-.pill{font:700 12px/16px var(--font);border-radius:var(--r-pill);padding:4px 8px;white-space:nowrap}
-.pill.ok{background:rgba(17,17,17,.12);color:var(--ink)}
-.pill.warn{background:rgba(91,141,190,.12);color:var(--accent-dark)}
-.pill.todo{background:rgba(110,110,110,.12);color:var(--ink-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--ctl);color:var(--ink);font:500 14px/20px var(--font);cursor:pointer;transition:transform 140ms var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.quiet{background:none;border-color:transparent;color:var(--mut);padding:8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+@media (hover:hover) and (pointer:fine){.btn:hover{border-color:var(--open)}.btn.main:hover{background:var(--accent-txt);border-color:var(--accent-txt)}}
+.seg{display:flex;background:var(--seg);border-radius:8px;padding:2px;gap:2px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:8px;background:none;color:var(--mut);font:500 14px/20px var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;transition:transform 140ms var(--ease-out)}
+.seg button:active{transform:scale(.97)}
+.seg button[aria-pressed=true]{background:var(--seg-on);color:var(--ink);box-shadow:var(--seg-sh)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{color:var(--accent-txt)}
+.toggle{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:var(--accent);flex:none;margin:0}
+.toggle b{display:block;font:700 14px/20px var(--font)}
+details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:4px;min-height:44px;font:700 14px/20px var(--font)}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary .grow{flex:1}
+.caret{color:var(--mut);transition:transform 200ms var(--ease-out)}
+details[open]>summary .caret{transform:rotate(180deg)}
+details.more .inner{display:flex;flex-direction:column;gap:16px;padding-top:8px}
+
+/* ---------- Lignes de recette ---------- */
+.rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:900px){.rows.wide{grid-template-columns:1fr 1fr}}
+.row{width:100%;text-align:left;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px;border:0;border-left:6px solid var(--mut);border-radius:8px;background:var(--ctl);color:var(--ink);cursor:pointer;transition:transform 140ms var(--ease-out)}
+.row:active{transform:scale(.97)}
+.row.st-ok{border-left-color:var(--ink)} .row.st-run{border-left-color:var(--accent)} .row.st-todo{border-left-color:var(--mut)}
+.row .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.row .nm{font:700 16px/22px var(--font);overflow-wrap:anywhere}
+.row .mt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:400 14px/20px var(--font);color:var(--mut)}
+.row .ex{font:400 14px/20px var(--font);color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .flag{display:flex;align-items:flex-start;gap:4px;font:400 14px/20px var(--font);color:var(--accent-txt)}
+.row .flag .ic{margin-top:2px}
+.row>.ic{color:var(--mut)}
+@media (hover:hover) and (pointer:fine){.row:hover .nm{color:var(--accent-txt)}}
+.stat{font:700 12px/16px var(--font);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.stat.st-ok{background:var(--ink-12);color:var(--ink)} .stat.st-run{background:var(--accent-12);color:var(--accent-txt)} .stat.st-todo{background:var(--mut-12);color:var(--mut)}
+.stars{display:inline-flex;font-size:14px;line-height:1}
+.stars .y{color:var(--accent)} .stars .n{color:var(--closed)}
+.lb{display:inline-flex;align-items:center;gap:4px}
+.empty{padding:16px;border:1px dashed var(--open);border-radius:8px;font:400 14px/20px var(--font);color:var(--mut);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.empty b{color:var(--ink)}
+.alert{display:flex;gap:8px;align-items:flex-start;padding:12px;border-radius:8px;font:400 14px/20px var(--font);border:1px solid var(--line);background:var(--ctl)}
+.alert .ic{margin-top:2px}
+.alert.sig{background:var(--accent-08);border-color:var(--accent-35);color:var(--accent-txt)}
+.alert.err{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+
+/* ---------- Bar et analyses ---------- */
+.inglist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ingrow{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:8px;background:var(--ctl)}
+.ingrow .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ingrow .nm{font:700 16px/22px var(--font)}
+.ingrow .big{font:700 20px/26px var(--font);font-variant-numeric:tabular-nums;color:var(--accent-txt);text-align:right;min-width:40px}
+.ingrow .big small{display:block;font:400 12px/16px var(--font);color:var(--mut)}
+.cats{display:flex;flex-direction:column;gap:16px}
+.cat h3{font:700 14px/20px var(--font);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:400 14px/20px var(--font);background:var(--ctl);border-radius:999px;padding:4px 12px}
+.chip.out{background:var(--accent-08);border:1px solid var(--accent-35);color:var(--accent-txt)}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;gap:4px}
+.tile .k{font:500 12px/16px var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.tile .v{font:700 30px/36px var(--font);font-variant-numeric:tabular-nums}
+.tile .s{font:400 12px/16px var(--font);color:var(--mut)}
+.bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(96px,34%) 1fr 32px;gap:8px;align-items:center;font:400 14px/20px var(--font)}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .t{display:block;height:12px;border-radius:999px;background:var(--soft);overflow:hidden}
+.bar .f{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar .f.ink{background:var(--ink)} .bar .f.mut{background:var(--mut)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+
+/* ---------- Réglages ---------- */
+.set{display:flex;flex-direction:column;gap:8px}
+.status{display:flex;gap:8px;align-items:flex-start;font:400 14px/20px var(--font)}
+.status .d{width:8px;height:8px;border-radius:50%;background:var(--closed);margin-top:6px;flex:none}
+.status .d.live{background:var(--accent)} .status .d.err{background:var(--danger)}
+.tok{display:flex;gap:8px;flex-wrap:wrap}
+.tok input{flex:1 1 200px;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--ctl);font:400 16px var(--font)}
+
+/* ---------- Feuille de recette ---------- */
+dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:760px;max-height:90dvh;padding:0;border:0;border-radius:16px 16px 0 0;
+  background:var(--sheet);color:var(--ink);box-shadow:var(--sh-sheet);overflow:hidden;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform 250ms var(--ease-out),overlay 250ms allow-discrete,display 250ms allow-discrete}
+dialog.sheet:not([open]){display:none}
+dialog.sheet[open]{transform:none;transition:transform 450ms var(--ease-drawer),overlay 450ms allow-discrete,display 450ms allow-discrete}
+@starting-style{dialog.sheet[open]{transform:translateY(100%)}}
+dialog.sheet::backdrop{background:var(--scrim);opacity:0;transition:opacity 200ms var(--ease-out),overlay 200ms allow-discrete,display 200ms allow-discrete}
+dialog.sheet[open]::backdrop{opacity:1;transition-duration:300ms}
+@starting-style{dialog.sheet[open]::backdrop{opacity:0}}
+@media (min-width:900px){
+  dialog.sheet{inset:0;margin:auto;height:fit-content;max-height:86dvh;border-radius:16px;transform:scale(.96);opacity:0;
+    transition:transform 200ms var(--ease-out),opacity 200ms var(--ease-out),overlay 200ms allow-discrete,display 200ms allow-discrete}
+  dialog.sheet[open]{transform:none;opacity:1;transition:transform 300ms var(--ease-out),opacity 300ms var(--ease-out),overlay 300ms allow-discrete,display 300ms allow-discrete}
+  @starting-style{dialog.sheet[open]{transform:scale(.96);opacity:0}}
+}
+.sh-head{display:flex;align-items:flex-start;gap:12px;padding:8px 16px 12px;border-bottom:1px solid var(--line)}
+.grab{width:36px;height:5px;border-radius:999px;background:var(--closed);margin:8px auto 0;flex:none}
+@media (min-width:900px){.grab{display:none}.sh-head{padding-top:16px}}
+.sh-head .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.sh-head h2{font:700 20px/26px var(--font);margin:0;overflow-wrap:anywhere}
+.sh-head .mt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font:400 14px/20px var(--font);color:var(--mut)}
+.sh-head .mt .lb .ic{color:var(--mut)}
+.xbtn{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform 120ms var(--ease-out)}
+.xbtn:active{transform:scale(.88)}
+.sh-body{overflow-y:auto;overscroll-behavior:contain;padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px}
+.sh-body h3{font:700 16px/24px var(--font);margin:0 0 8px;display:flex;align-items:center;gap:4px}
 .tags{display:flex;flex-wrap:wrap;gap:4px}
-.tag{font:400 12px/16px var(--font);background:var(--ink-10);border-radius:var(--r-pill);padding:4px 8px;color:var(--ink)}
-.miss{display:flex;gap:4px;align-items:flex-start;font:400 14px/20px var(--font);color:var(--ink-soft)}
-.miss .ic{margin-top:2px}
-.open-hint{display:flex;align-items:center;gap:4px;font:400 12px/16px var(--font);color:var(--ink-soft)}
-details[open]>summary .open-hint .lbl-open{display:none}
-details:not([open])>summary .open-hint .lbl-close{display:none}
-.body{border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:24px;background:var(--paper)}
-.body h3{font:700 16px/24px var(--font);color:var(--ink);margin:0 0 8px;display:flex;align-items:center;gap:4px}
+.tag{font:400 12px/16px var(--font);background:var(--ink-10);border-radius:999px;padding:4px 8px}
 .spec{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:max-content 1fr;gap:8px 12px;align-items:baseline}
 .spec li{display:contents}
 .spec .q{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .spec li.sub{display:block;grid-column:1/-1;font-weight:700;margin-top:8px}
 .spec li.gap{display:block;grid-column:1/-1;height:0}
-.spec li.ref{display:block;grid-column:1/-1;margin-top:8px;font:400 14px/20px var(--font);color:var(--ink-soft);border-left:4px solid var(--line);padding-left:12px}
+.spec li.ref{display:block;grid-column:1/-1;margin-top:8px;font:400 14px/20px var(--font);color:var(--mut);border-left:4px solid var(--line);padding-left:12px}
 ol.steps{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px}
-ol.steps li::marker{font-weight:700;color:var(--ink)}
-.notes{white-space:pre-wrap;font:400 14px/20px var(--font);background:var(--card);border-radius:var(--r-ctl);padding:12px;overflow-wrap:anywhere;max-width:68ch}
-.ings{display:flex;flex-wrap:wrap;gap:8px}
-.ing{font:400 14px/20px var(--font);background:var(--card);border-radius:var(--r-pill);padding:4px 12px}
-.ing.out{background:var(--paper);border:1px dashed var(--gray);color:var(--ink-soft)}
-.src{font:400 14px/20px var(--font);color:var(--ink-soft);overflow-wrap:anywhere;display:flex;flex-direction:column;gap:4px}
+ol.steps li::marker{font-weight:700}
+.notes{white-space:pre-wrap;font:400 14px/20px var(--font);background:var(--card);border-radius:8px;padding:12px;overflow-wrap:anywhere;max-width:72ch;margin:0}
+.src{display:flex;flex-direction:column;gap:4px;font:400 14px/20px var(--font);color:var(--mut);overflow-wrap:anywhere}
 .src>div{display:flex;gap:4px;align-items:flex-start}
 .src>div .ic{margin-top:2px}
-.src a{display:inline-flex;align-items:center;gap:4px}
-.src a{color:var(--accent-dark);font-weight:700}
-.empty{padding:24px 16px;text-align:center;font:400 14px/20px var(--font);color:var(--ink-soft);background:var(--card);border:1px solid var(--line);border-radius:var(--r-ctl)}
-details.sync{margin-top:24px;border-top:1px solid var(--line);padding-top:8px}
-details.sync>summary{display:flex;align-items:center;gap:4px;min-height:44px;font:400 12px/16px var(--font);color:var(--ink-soft)}
-details.sync .inner{display:flex;flex-direction:column;gap:12px;padding-top:8px}
-.fresh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font:400 14px/20px var(--font);color:var(--ink-soft)}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:8px;vertical-align:1px}
-.dot.live{background:var(--accent)} .dot.err{background:var(--danger)}
-.setup{border-radius:var(--r-card);background:var(--card);padding:12px;display:flex;flex-direction:column;gap:12px}
-.setup h2{font:700 16px/24px var(--font);margin:0}
-.setup p{margin:0;font:400 14px/20px var(--font);color:var(--ink-soft)}
-.setup .line{display:flex;gap:8px;flex-wrap:wrap}
-.setup input{flex:1 1 200px;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);font-size:16px}
-.setup .err{color:var(--danger);background:var(--danger-light);border:1px solid var(--danger);border-radius:var(--r-ctl);padding:8px 12px;font:400 14px/20px var(--font)}
-body.nodata .searchbox,body.nodata .filters,body.nodata .bar,body.nodata .list{display:none}
-@media (hover:hover) and (pointer:fine){
-  .btn:hover{border-color:var(--gray)}
-  .btn.main:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
-  .chip:hover:not([aria-pressed="true"]){border-color:var(--accent)}
-  .card>details>summary:hover .name{color:var(--accent-dark)}
-  .src a:hover{text-decoration-thickness:2px}
-}
+.src a{color:var(--accent-txt);font-weight:700}
+
 @media (prefers-reduced-motion:reduce){
-  .btn,.chip,.card>details>summary,.caret{transition:none}
-  .btn:active,.chip:active,.card>details>summary:active{transform:none}
+  .rail button,.pill,.btn,.seg button,.row,.xbtn,.caret{transition:none}
+  .rail button:active,.pill:active,.btn:active,.seg button:active,.row:active,.xbtn:active{transform:none}
+  dialog.sheet,dialog.sheet[open]{transform:none;transition:opacity 200ms,overlay 200ms allow-discrete,display 200ms allow-discrete}
+  dialog.sheet{opacity:0} dialog.sheet[open]{opacity:1}
+  @starting-style{dialog.sheet[open]{opacity:0;transform:none}}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,45.66A8,8,0,0,0,232,32H24a8,8,0,0,0-5.66,13.66L120,147.31V208H88a8,8,0,0,0,0,16h80a8,8,0,0,0,0-16H136V147.31ZM43.31,48H212.69l-16,16H59.31ZM128,132.69,75.31,80H180.69Z"/></svg>Carnet de cocktails</h1>
-  </header>
+<nav class="rail" aria-label="Pages">
+  <button data-go="soir" aria-label="Ce soir" title="Ce soir"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,45.66A8,8,0,0,0,232,32H24a8,8,0,0,0-5.66,13.66L120,147.31V208H88a8,8,0,0,0,0,16h80a8,8,0,0,0,0-16H136V147.31ZM43.31,48H212.69l-16,16H59.31ZM128,132.69,75.31,80H180.69Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,45.66A8,8,0,0,0,232,32H24a8,8,0,0,0-5.66,13.66L120,147.31V208H88a8,8,0,0,0,0,16h80a8,8,0,0,0,0-16H136V147.31Zm-25,2.34-16,16H59.31l-16-16Z"/></svg></button>
+  <button data-go="recettes" aria-label="Recettes" title="Recettes"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72h72a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm88,48H40a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16Zm109.66,13.66a8,8,0,0,1-11.32,0L206,177.36A40,40,0,1,1,217.36,166l20.3,20.3A8,8,0,0,1,237.66,197.66ZM184,168a24,24,0,1,0-24-24A24,24,0,0,0,184,168Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72h72a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm88,48H40a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16Zm109.66,2.34L217.36,166A40,40,0,1,0,206,177.36l20.3,20.3a8,8,0,0,0,11.32-11.32Z"/></svg></button>
+  <button data-go="essais" aria-label="Essais" title="Essais"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23Zm-90.08-42.91c-15.91-8.05-31.05-12.32-45.22-12.81l24.47-40.8A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167C171.4,169.34,154.29,168.34,131.61,156.86Z"/></svg></button>
+  <button data-go="bar" aria-label="Bar" title="Bar"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.35,44L178.57,92.29l-80.35-44Zm0,88L47.65,76,81.56,57.43l80.35,44Zm88,55.85h0l-80,43.79V133.83l32-17.51V152a8,8,0,0,0,16,0V107.56l32-17.51v85.76Z"/></svg></button>
+  <button data-go="analyses" aria-label="Analyses" title="Analyses"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z"/></svg></button>
+  <button data-go="reglages" aria-label="Ajustements" title="Ajustements"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg><span class="dot" id="geardot" hidden></span></button>
+</nav>
 
-
-  <div class="searchbox"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg>
-  <input class="search" id="q" type="search" placeholder="Chercher un nom, un ingrédient, une note…" autocomplete="off" aria-label="Recherche"></div>
-
-  <div class="filters">
-    <label class="toggle" for="stock"><input type="checkbox" id="stock">
-      <span><span class="t1"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/></svg>Réalisables maintenant</span><small id="stockhint">Tous les ingrédients liés sont cochés En stock</small></span></label>
-    <div class="group"><div class="glabel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></svg>Statut</div><div class="chips" id="g-statut"></div></div>
-    <div class="group"><div class="glabel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></svg>Base</div><div class="chips" id="g-base"></div></div>
-    <div class="group"><div class="glabel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z"/></svg>Profil <small>· la recette doit avoir tous les profils choisis</small></div><div class="chips" id="g-profil"></div></div>
-    <details class="more" id="more"><summary><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,136a8,8,0,0,1-8,8H64a8,8,0,0,1,0-16H192A8,8,0,0,1,200,136Zm32-56H24a8,8,0,0,0,0,16H232a8,8,0,0,0,0-16Zm-80,96H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16Z"/></svg><span class="grow">Plus de filtres et tri</span><svg class="ic caret" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary>
-      <div class="inner">
-        <div class="group"><div class="glabel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z"/></svg>Méthode</div><div class="chips" id="g-methode"></div></div>
-        <div class="group"><div class="glabel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M71.59,61.47a8,8,0,0,0-15.18,0l-40,120A8,8,0,0,0,24,192h80a8,8,0,0,0,7.59-10.53ZM35.1,176,64,89.3,92.9,176ZM208,76a52,52,0,1,0-52,52A52.06,52.06,0,0,0,208,76Zm-88,0a36,36,0,1,1,36,36A36,36,0,0,1,120,76Zm104,68H136a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h88a8,8,0,0,0,8-8V152A8,8,0,0,0,224,144Zm-8,56H144V160h72Z"/></svg>Type</div><div class="chips" id="g-type"></div></div>
-        <div class="group"><div class="glabel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M205.33,103.67,183.56,29.74A8,8,0,0,0,175.89,24H80.11a8,8,0,0,0-7.67,5.74L50.67,103.67a63.46,63.46,0,0,0,17.42,64.67A87.39,87.39,0,0,0,120,191.63V232H88a8,8,0,1,0,0,16h80a8,8,0,1,0,0-16H136V191.63a87.41,87.41,0,0,0,51.91-23.29A63.46,63.46,0,0,0,205.33,103.67ZM86.09,40h83.82L190,108.19c.09.3.17.6.25.9-21.42,7.68-45.54-1.6-58.63-8.23C106.43,88.11,86.43,86.49,71.68,88.93ZM177,156.65a71.69,71.69,0,0,1-98,0,47.55,47.55,0,0,1-13-48.46l.45-1.52c12-4.06,31.07-5.14,57.93,8.47,11.15,5.65,29.16,12.85,48.43,12.85a68.64,68.64,0,0,0,19.05-2.6A47.2,47.2,0,0,1,177,156.65Z"/></svg>Verre</div><div class="chips" id="g-verre"></div></div>
-        <div class="row2">
-          <div class="field"><label class="glabel" for="ingsel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,120v56a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm36.84-.8-5.6,56A8,8,0,0,0,174.4,184a7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.95-7.2l5.6-56a8,8,0,0,0-15.92-1.6Zm-89.68,0a8,8,0,0,0-15.92,1.6l5.6,56a8,8,0,0,0,8,7.2,7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.16-8.76ZM239.93,89.06,224.86,202.12A16.06,16.06,0,0,1,209,216H47a16.06,16.06,0,0,1-15.86-13.88L16.07,89.06A8,8,0,0,1,24,80H68.37L122,18.73a8,8,0,0,1,12,0L187.63,80H232a8,8,0,0,1,7.93,9.06ZM89.63,80h76.74L128,36.15ZM222.86,96H33.14L47,200H209Z"/></svg>Contient l'ingrédient</label><select id="ingsel"></select></div>
-          <div class="field"><label class="glabel" for="notesel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg>Note</label>
-            <select id="notesel"><option value="0">Toutes</option><option value="5">5 étoiles</option><option value="4">4 étoiles et plus</option><option value="3">3 étoiles et plus</option><option value="-1">Pas encore notée</option></select></div>
-        </div>
-        <div class="field"><label class="glabel" for="sortsel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,128a8,8,0,0,1-8,8H48a8,8,0,0,1,0-16h72A8,8,0,0,1,128,128ZM48,72H184a8,8,0,0,0,0-16H48a8,8,0,0,0,0,16Zm56,112H48a8,8,0,0,0,0,16h56a8,8,0,0,0,0-16Zm125.66-21.66a8,8,0,0,0-11.32,0L192,188.69V112a8,8,0,0,0-16,0v76.69l-26.34-26.35a8,8,0,0,0-11.32,11.32l40,40a8,8,0,0,0,11.32,0l40-40A8,8,0,0,0,229.66,162.34Z"/></svg>Tri</label>
-          <select id="sortsel"><option value="date">Ajout le plus récent</option><option value="note">Meilleure note</option><option value="nom">Nom, A à Z</option></select></div>
-      </div>
-    </details>
-  </div>
-
-  <div class="bar"><div class="count" id="count"></div><button class="btn" id="reset" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>Effacer les filtres</button></div>
-  <ul class="list" id="list"></ul>
-
-  <details class="sync" id="sync"><summary><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg><span>Données et synchronisation<span id="syncsum"></span></span><svg class="ic caret" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary>
-  <div class="inner">
-    <div class="fresh"><span id="fresh"><span class="dot"></span>Chargement…</span>
-      <button class="btn main" id="refresh" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M248,128a87.34,87.34,0,0,1-17.6,52.81,8,8,0,1,1-12.8-9.62A71.34,71.34,0,0,0,232,128a72,72,0,0,0-144,0,8,8,0,0,1-16,0,88,88,0,0,1,3.29-23.88C74.2,104,73.1,104,72,104a48,48,0,0,0,0,96H96a8,8,0,0,1,0,16H72A64,64,0,1,1,81.29,88.68,88,88,0,0,1,248,128Zm-69.66,42.34L160,188.69V128a8,8,0,0,0-16,0v60.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"/></svg>Charger depuis Airtable</button>
+<main class="wrap">
+  <!-- ===== Ce soir ===== -->
+  <section data-v="soir" aria-labelledby="t-soir">
+    <div class="ph"><h1 id="t-soir">Ce soir</h1><p id="soir-sum"></p></div>
+    <div class="card">
+      <h3><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z"/></svg>Envie de… <span class="help">· coche ce qui s'applique</span></h3>
+      <div class="pills" id="envies"></div>
     </div>
+    <div class="grid2">
+      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Prêt à faire</h2><p class="help">Tous les ingrédients liés sont en stock. Meilleures notes d'abord.</p><ul class="rows" id="soir-ok"></ul></div>
+      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M104,216a16,16,0,1,1-16-16A16,16,0,0,1,104,216Zm88-16a16,16,0,1,0,16,16A16,16,0,0,0,192,200ZM239.71,74.14l-25.64,92.28A24.06,24.06,0,0,1,191,184H92.16A24.06,24.06,0,0,1,69,166.42L33.92,40H16a8,8,0,0,1,0-16H40a8,8,0,0,1,7.71,5.86L57.19,64H232a8,8,0,0,1,7.71,10.14ZM221.47,80H61.64l22.81,82.14A8,8,0,0,0,92.16,168H191a8,8,0,0,0,7.71-5.86Z"/></svg>À un ingrédient près</h2><p class="help">Il manque un seul ingrédient au bar.</p><ul class="rows" id="soir-one"></ul></div>
+    </div>
+  </section>
 
-  <form class="setup" id="setup">
-    <h2>Jeton Airtable</h2>
-    <p>Colle ici un jeton d'accès personnel Airtable en lecture seule (portée data.records:read, limité à la base Cocktails). Il reste dans ce navigateur, sur cet appareil. Il n'est envoyé qu'à api.airtable.com.</p>
-    <div class="line"><input id="tok" type="password" placeholder="pat…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Jeton Airtable">
-      <button class="btn main" type="submit"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Enregistrer</button>
-      <button class="btn" id="forget" type="button" hidden>Oublier le jeton</button></div>
-    <p class="err" id="setuperr" hidden></p>
-  </form>
-  </div></details>
-</div>
+  <!-- ===== Recettes ===== -->
+  <section data-v="recettes" aria-labelledby="t-rec">
+    <div class="ph"><h1 id="t-rec">Recettes</h1><p id="rec-sum"></p></div>
+    <div class="card">
+      <div class="search"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input id="q" type="search" placeholder="Nom, ingrédient, note…" autocomplete="off" aria-label="Chercher une recette"></div>
+      <div class="field"><span class="lbl"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z"/></svg>Base</span><div class="pills scroll" id="g-base"></div></div>
+      <details class="more" id="more"><summary><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,136a8,8,0,0,1-8,8H64a8,8,0,0,1,0-16H192A8,8,0,0,1,200,136Zm32-56H24a8,8,0,0,0,0,16H232a8,8,0,0,0,0-16Zm-80,96H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16Z"/></svg><span class="grow">Plus de filtres et tri</span><span class="help" id="morecount"></span><svg class="ic caret" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary>
+        <div class="inner">
+          <label class="toggle" for="onlyok"><input type="checkbox" id="onlyok"><span><b>Réalisables seulement</b><span class="help">Tous les ingrédients liés sont en stock</span></span></label>
+          <div class="field"><span class="lbl"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z"/></svg>Statut</span><div class="pills" id="g-statut"></div></div>
+          <div class="field"><span class="lbl"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z"/></svg>Profil <span class="help">· tous les profils choisis</span></span><div class="pills" id="g-profil"></div></div>
+          <div class="field"><span class="lbl"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z"/></svg>Méthode</span><div class="pills" id="g-methode"></div></div>
+          <div class="field"><span class="lbl"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M205.33,103.67,183.56,29.74A8,8,0,0,0,175.89,24H80.11a8,8,0,0,0-7.67,5.74L50.67,103.67a63.46,63.46,0,0,0,17.42,64.67A87.39,87.39,0,0,0,120,191.63V232H88a8,8,0,1,0,0,16h80a8,8,0,1,0,0-16H136V191.63a87.41,87.41,0,0,0,51.91-23.29A63.46,63.46,0,0,0,205.33,103.67ZM86.09,40h83.82L190,108.19c.09.3.17.6.25.9-21.42,7.68-45.54-1.6-58.63-8.23C106.43,88.11,86.43,86.49,71.68,88.93ZM177,156.65a71.69,71.69,0,0,1-98,0,47.55,47.55,0,0,1-13-48.46l.45-1.52c12-4.06,31.07-5.14,57.93,8.47,11.15,5.65,29.16,12.85,48.43,12.85a68.64,68.64,0,0,0,19.05-2.6A47.2,47.2,0,0,1,177,156.65Z"/></svg>Verre</span><div class="pills" id="g-verre"></div></div>
+          <div class="field"><span class="lbl"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M71.59,61.47a8,8,0,0,0-15.18,0l-40,120A8,8,0,0,0,24,192h80a8,8,0,0,0,7.59-10.53ZM35.1,176,64,89.3,92.9,176ZM208,76a52,52,0,1,0-52,52A52.06,52.06,0,0,0,208,76Zm-88,0a36,36,0,1,1,36,36A36,36,0,0,1,120,76Zm104,68H136a8,8,0,0,0-8,8v56a8,8,0,0,0,8,8h88a8,8,0,0,0,8-8V152A8,8,0,0,0,224,144Zm-8,56H144V160h72Z"/></svg>Type</span><div class="pills" id="g-type"></div></div>
+          <div class="fields">
+            <div class="field"><label class="lbl" for="ingsel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M136,120v56a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm36.84-.8-5.6,56A8,8,0,0,0,174.4,184a7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.95-7.2l5.6-56a8,8,0,0,0-15.92-1.6Zm-89.68,0a8,8,0,0,0-15.92,1.6l5.6,56a8,8,0,0,0,8,7.2,7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.16-8.76ZM239.93,89.06,224.86,202.12A16.06,16.06,0,0,1,209,216H47a16.06,16.06,0,0,1-15.86-13.88L16.07,89.06A8,8,0,0,1,24,80H68.37L122,18.73a8,8,0,0,1,12,0L187.63,80H232a8,8,0,0,1,7.93,9.06ZM89.63,80h76.74L128,36.15ZM222.86,96H33.14L47,200H209Z"/></svg>Contient l'ingrédient</label><select id="ingsel"></select></div>
+            <div class="field"><label class="lbl" for="notesel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></svg>Note</label>
+              <select id="notesel"><option value="0">Toutes</option><option value="5">5 étoiles</option><option value="4">4 étoiles et plus</option><option value="3">3 étoiles et plus</option><option value="-1">Pas encore notée</option></select></div>
+          </div>
+          <div class="field"><label class="lbl" for="sortsel"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,128a8,8,0,0,1-8,8H48a8,8,0,0,1,0-16h72A8,8,0,0,1,128,128ZM48,72H184a8,8,0,0,0,0-16H48a8,8,0,0,0,0,16Zm56,112H48a8,8,0,0,0,0,16h56a8,8,0,0,0,0-16Zm125.66-21.66a8,8,0,0,0-11.32,0L192,188.69V112a8,8,0,0,0-16,0v76.69l-26.34-26.35a8,8,0,0,0-11.32,11.32l40,40a8,8,0,0,0,11.32,0l40-40A8,8,0,0,0,229.66,162.34Z"/></svg>Tri</label>
+            <select id="sortsel"><option value="note">Meilleure note</option><option value="date">Ajout le plus récent</option><option value="nom">Nom, A à Z</option></select></div>
+        </div>
+      </details>
+      <div class="btns" id="recbar"><button class="btn" id="reset" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>Effacer les filtres</button></div>
+    </div>
+    <ul class="rows wide" id="rec-list"></ul>
+  </section>
+
+  <!-- ===== Essais ===== -->
+  <section data-v="essais" aria-labelledby="t-ess">
+    <div class="ph"><h1 id="t-ess">Essais</h1><p id="ess-sum"></p></div>
+    <div class="grid2">
+      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,58.34l-32-32a8,8,0,0,0-11.32,0l-96,96A8,8,0,0,0,88,128v32a8,8,0,0,0,8,8h32a8,8,0,0,0,5.66-2.34l96-96A8,8,0,0,0,229.66,58.34ZM124.69,152H104V131.31l64-64L188.69,88ZM200,76.69,179.31,56,192,43.31,212.69,64ZM224,128v80a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h80a8,8,0,0,1,0,16H48V208H208V128a8,8,0,0,1,16,0Z"/></svg>À ajuster</h2><p class="help">Testées, avec une correction à faire au prochain verre.</p><ul class="rows" id="ess-run"></ul></div>
+      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z"/></svg>À tester</h2><p class="help">Jamais goûtées. Les réalisables d'abord.</p><ul class="rows" id="ess-todo"></ul></div>
+    </div>
+  </section>
+
+  <!-- ===== Bar ===== -->
+  <section data-v="bar" aria-labelledby="t-bar">
+    <div class="ph"><h1 id="t-bar">Bar</h1><p id="bar-sum"></p></div>
+    <div class="grid2">
+      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M104,216a16,16,0,1,1-16-16A16,16,0,0,1,104,216Zm88-16a16,16,0,1,0,16,16A16,16,0,0,0,192,200ZM239.71,74.14l-25.64,92.28A24.06,24.06,0,0,1,191,184H92.16A24.06,24.06,0,0,1,69,166.42L33.92,40H16a8,8,0,0,1,0-16H40a8,8,0,0,1,7.71,5.86L57.19,64H232a8,8,0,0,1,7.71,10.14ZM221.47,80H61.64l22.81,82.14A8,8,0,0,0,92.16,168H191a8,8,0,0,0,7.71-5.86Z"/></svg>À racheter</h2><p class="help">Ingrédients hors stock utilisés dans tes recettes, ceux qui débloquent le plus de recettes d'abord.</p><ul class="inglist" id="buy"></ul></div>
+      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/></svg>En stock</h2><p class="help">La case « En stock » se coche dans Airtable.</p><div class="cats" id="stock"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== Analyses ===== -->
+  <section data-v="analyses" aria-labelledby="t-ana">
+    <div class="ph"><h1 id="t-ana">Analyses</h1><p id="ana-sum"></p></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="seg" id="anaseg" role="group" aria-label="Vue">
+      <button type="button" data-a="coll" aria-pressed="true">Collection</button>
+      <button type="button" data-a="notes" aria-pressed="false">Notes</button>
+      <button type="button" data-a="ings" aria-pressed="false">Ingrédients</button>
+    </div>
+    <div id="ana-view"></div>
+  </section>
+
+  <!-- ===== Ajustements ===== -->
+  <section data-v="reglages" aria-labelledby="t-reg">
+    <div class="ph"><h1 id="t-reg">Ajustements</h1></div>
+    <div class="grid2">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="card set"><h3><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg>Apparence</h3>
+          <div class="seg" id="themeseg" role="group" aria-label="Apparence">
+            <button type="button" data-t="auto" aria-pressed="false">Automatique</button>
+            <button type="button" data-t="light" aria-pressed="false">Clair</button>
+            <button type="button" data-t="dark" aria-pressed="false">Sombre</button>
+          </div>
+          <p class="help">Automatique suit le réglage clair ou sombre de ton iPhone.</p></div>
+        <div class="card set"><h3><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M239.43,133l-32-80h0a8,8,0,0,0-9.16-4.84L136,62V40a8,8,0,0,0-16,0V65.58L54.26,80.19A8,8,0,0,0,48.57,85h0v.06L16.57,165a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32a7.92,7.92,0,0,0-.57-3L66.92,93.77,120,82V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V78.42L187,67.1,160.57,133a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32A7.92,7.92,0,0,0,239.43,133ZM56,184c-7.53,0-22.76-3.61-23.93-14.64L56,109.54l23.93,59.82C78.76,180.39,63.53,184,56,184Zm144-32c-7.53,0-22.76-3.61-23.93-14.64L200,77.54l23.93,59.82C222.76,148.39,207.53,152,200,152Z"/></svg>Unités des proportions</h3>
+          <div class="seg" id="unitseg" role="group" aria-label="Unités">
+            <button type="button" data-u="oz" aria-pressed="false">Onces (oz)</button>
+            <button type="button" data-u="ml" aria-pressed="false">Millilitres (ml)</button>
+          </div>
+          <p class="help">Conversion à 30 ml l'once, arrondie au ⅛ ou au ⅓ d'once; « ≈ » quand l'arrondi s'écarte de plus de 1 ml. Les notes d'ajustement restent telles qu'écrites dans Airtable.</p></div>
+      </div>
+      <div class="card set" id="conn"><h3><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M248,128a87.34,87.34,0,0,1-17.6,52.81,8,8,0,1,1-12.8-9.62A71.34,71.34,0,0,0,232,128a72,72,0,0,0-144,0,8,8,0,0,1-16,0,88,88,0,0,1,3.29-23.88C74.2,104,73.1,104,72,104a48,48,0,0,0,0,96H96a8,8,0,0,1,0,16H72A64,64,0,1,1,81.29,88.68,88,88,0,0,1,248,128Zm-69.66,42.34L160,188.69V128a8,8,0,0,0-16,0v60.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"/></svg>Données Airtable</h3>
+        <div class="status"><span class="d" id="cdot"></span><span id="ctext">Chargement…</span></div>
+                <div class="btns"><button class="btn main" id="reload" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M248,128a87.34,87.34,0,0,1-17.6,52.81,8,8,0,1,1-12.8-9.62A71.34,71.34,0,0,0,232,128a72,72,0,0,0-144,0,8,8,0,0,1-16,0,88,88,0,0,1,3.29-23.88C74.2,104,73.1,104,72,104a48,48,0,0,0,0,96H96a8,8,0,0,1,0,16H72A64,64,0,1,1,81.29,88.68,88,88,0,0,1,248,128Zm-69.66,42.34L160,188.69V128a8,8,0,0,0-16,0v60.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"/></svg>Charger depuis Airtable</button>
+          <button class="btn quiet" id="chtok" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"/></svg>Changer le jeton</button></div>
+        <p class="help">La page travaille avec ce qui est gardé sur cet appareil. Charge seulement après avoir modifié ta base : chaque chargement compte 2 appels Airtable.</p>
+        <form id="tokform" class="set">
+          <label class="lbl" for="tok"><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"/></svg>Jeton Airtable</label>
+          <p class="help">Jeton personnel en lecture seule (portée data.records:read, base Cocktails). Il reste dans ce navigateur et n'est envoyé qu'à api.airtable.com.</p>
+          <div class="tok"><input id="tok" type="password" placeholder="pat…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn main" type="submit"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>Enregistrer</button></div>
+          <p class="alert err" id="tokerr" hidden></p>
+        </form>
+        <p class="help">Safari peut effacer les données d'un site non ouvert depuis 7 jours, sauf s'il est ajouté à l'écran d'accueil.</p>
+        <div class="btns"><button class="btn quiet" id="forget" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></svg>Effacer le jeton et les données de cet appareil</button></div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sh-title">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sh-head" id="sh-head"><div class="t"><h2 id="sh-title"></h2><div class="mt" id="sh-meta"></div></div>
+    <button class="xbtn" type="button" id="sh-close" aria-label="Fermer"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button></div>
+  <div class="sh-body" id="sh-body"></div>
+</dialog>
 
 <script>
+"use strict";
+const IC = {"star": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z\"/></svg>", "starf": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z\"/></svg>", "drop": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z\"/></svg>", "flask": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z\"/></svg>", "wine": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M205.33,103.67,183.56,29.74A8,8,0,0,0,175.89,24H80.11a8,8,0,0,0-7.67,5.74L50.67,103.67a63.46,63.46,0,0,0,17.42,64.67A87.39,87.39,0,0,0,120,191.63V232H88a8,8,0,1,0,0,16h80a8,8,0,1,0,0-16H136V191.63a87.41,87.41,0,0,0,51.91-23.29A63.46,63.46,0,0,0,205.33,103.67ZM86.09,40h83.82L190,108.19c.09.3.17.6.25.9-21.42,7.68-45.54-1.6-58.63-8.23C106.43,88.11,86.43,86.49,71.68,88.93ZM177,156.65a71.69,71.69,0,0,1-98,0,47.55,47.55,0,0,1-13-48.46l.45-1.52c12-4.06,31.07-5.14,57.93,8.47,11.15,5.65,29.16,12.85,48.43,12.85a68.64,68.64,0,0,0,19.05-2.6A47.2,47.2,0,0,1,177,156.65Z\"/></svg>", "warn": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/></svg>", "caret": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z\"/></svg>", "x": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/></svg>", "gear": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z\"/></svg>", "cart": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M104,216a16,16,0,1,1-16-16A16,16,0,0,1,104,216Zm88-16a16,16,0,1,0,16,16A16,16,0,0,0,192,200ZM239.71,74.14l-25.64,92.28A24.06,24.06,0,0,1,191,184H92.16A24.06,24.06,0,0,1,69,166.42L33.92,40H16a8,8,0,0,1,0-16H40a8,8,0,0,1,7.71,5.86L57.19,64H232a8,8,0,0,1,7.71,10.14ZM221.47,80H61.64l22.81,82.14A8,8,0,0,0,92.16,168H191a8,8,0,0,0,7.71-5.86Z\"/></svg>", "book": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z\"/></svg>", "cal": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/></svg>", "out": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/></svg>", "droph": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z\"/></svg>", "flagh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z\"/></svg>", "flaskh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z\"/></svg>", "tagh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z\"/></svg>", "starh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z\"/></svg>", "checkh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/></svg>", "basketh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M136,120v56a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm36.84-.8-5.6,56A8,8,0,0,0,174.4,184a7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.95-7.2l5.6-56a8,8,0,0,0-15.92-1.6Zm-89.68,0a8,8,0,0,0-15.92,1.6l5.6,56a8,8,0,0,0,8,7.2,7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.16-8.76ZM239.93,89.06,224.86,202.12A16.06,16.06,0,0,1,209,216H47a16.06,16.06,0,0,1-15.86-13.88L16.07,89.06A8,8,0,0,1,24,80H68.37L122,18.73a8,8,0,0,1,12,0L187.63,80H232a8,8,0,0,1,7.93,9.06ZM89.63,80h76.74L128,36.15ZM222.86,96H33.14L47,200H209Z\"/></svg>", "scalesh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M239.43,133l-32-80h0a8,8,0,0,0-9.16-4.84L136,62V40a8,8,0,0,0-16,0V65.58L54.26,80.19A8,8,0,0,0,48.57,85h0v.06L16.57,165a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32a7.92,7.92,0,0,0-.57-3L66.92,93.77,120,82V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V78.42L187,67.1,160.57,133a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32A7.92,7.92,0,0,0,239.43,133ZM56,184c-7.53,0-22.76-3.61-23.93-14.64L56,109.54l23.93,59.82C78.76,180.39,63.53,184,56,184Zm144-32c-7.53,0-22.76-3.61-23.93-14.64L200,77.54l23.93,59.82C222.76,148.39,207.53,152,200,152Z\"/></svg>", "stepsh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M224,128a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM104,72H216a8,8,0,0,0,0-16H104a8,8,0,0,0,0,16ZM216,184H104a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM43.58,55.16,48,52.94V104a8,8,0,0,0,16,0V40a8,8,0,0,0-11.58-7.16l-16,8a8,8,0,0,0,7.16,14.32ZM79.77,156.72a23.73,23.73,0,0,0-9.6-15.95,24.86,24.86,0,0,0-34.11,4.7,23.63,23.63,0,0,0-3.57,6.46,8,8,0,1,0,15,5.47,7.84,7.84,0,0,1,1.18-2.13,8.76,8.76,0,0,1,12-1.59A7.91,7.91,0,0,1,63.93,159a7.64,7.64,0,0,1-1.57,5.78,1,1,0,0,0-.08.11L33.59,203.21A8,8,0,0,0,40,216H72a8,8,0,0,0,0-16H56l19.08-25.53A23.47,23.47,0,0,0,79.77,156.72Z\"/></svg>", "noteh": "<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M229.66,58.34l-32-32a8,8,0,0,0-11.32,0l-96,96A8,8,0,0,0,88,128v32a8,8,0,0,0,8,8h32a8,8,0,0,0,5.66-2.34l96-96A8,8,0,0,0,229.66,58.34ZM124.69,152H104V131.31l64-64L188.69,88ZM200,76.69,179.31,56,192,43.31,212.69,64ZM224,128v80a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h80a8,8,0,0,1,0,16H48V208H208V128a8,8,0,0,1,16,0Z\"/></svg>"};
 const BASE = "appFuDYxzQGBrwPXQ", T_REC = "tbl0PFguk1wVIX6pU", T_ING = "tblvk1XDbgkKZnGMq";
 const F = {nom:"fldD4ZvDQaZI7Mfds",statut:"fldj2WkZZMm5jq5su",type:"flddPNGefYqAgN09C",base:"fldnCpoXTPcmYEaB3",prop:"fldIQalz5hs2fnKCc",etapes:"fldOq0becs2NW9ZjU",methode:"fldGAgSdbGM760rB3",verre:"fld9sY3a8Fe8wP27E",profil:"fld8OcfMKDmIykMYh",note:"fldihFd8wAY6DsBs0",source:"fldTG2mraWUT2rpad",lien:"flddnbBrJ9nKESUa8",ajust:"fldFSxDEJ1G7ef7Op",date:"fldcM3eiXkS9ktlxh",ing:"fldwDEuFrWcuy6I6p"};
-const FI = {nom:"fldbWONlOu5gkdkAl",cat:"fld74F0yvcblClRZY",stock:"fldtvNMcThG60FPFj"};
-const IN_REC = {baseId:BASE,tableId:T_REC,pageSize:500,fieldIds:["Nom","Statut","Type","Base","Proportions","Étapes","Méthode","Verre","Profil","Note","Source","Lien","Ajustements","Date d'ajout","Ingrédients"]};
-const IN_ING = {baseId:BASE,tableId:T_ING,pageSize:1000,fieldIds:["Nom","Catégorie","En stock"]};
-const TOOL = "list_records_for_table", SERVER = "Airtable";
-
-let recipes = [], ings = [], ingMap = new Map();
-const state = {q:"",stock:false,statut:new Set(),base:new Set(),profil:new Set(),methode:new Set(),type:new Set(),verre:new Set(),ing:"",note:0,sort:"date"};
-const openIds = new Set();
+const FI = {nom:"fldbWONlOu5gkdkAl",cat:"fld74F0yvcblClRZY",stock:"fldtvNMcThG60FPFj",marque:"fldCzS1haZlda7QsC",abv:"fldDxaAtPqYVjdR2w",ou:"fldCheRvUD6fDTmSo"};
 const $ = id => document.getElementById(id);
-const IC = {"drop":"<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75ZM128,216a72.08,72.08,0,0,1-72-72c0-57.23,55.47-105,72-118,16.53,13,72,60.75,72,118A72.08,72.08,0,0,1,128,216Zm55.89-62.66a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z\"/></svg>","flask":"<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z\"/></svg>","wine":"<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M205.33,103.67,183.56,29.74A8,8,0,0,0,175.89,24H80.11a8,8,0,0,0-7.67,5.74L50.67,103.67a63.46,63.46,0,0,0,17.42,64.67A87.39,87.39,0,0,0,120,191.63V232H88a8,8,0,1,0,0,16h80a8,8,0,1,0,0-16H136V191.63a87.41,87.41,0,0,0,51.91-23.29A63.46,63.46,0,0,0,205.33,103.67ZM86.09,40h83.82L190,108.19c.09.3.17.6.25.9-21.42,7.68-45.54-1.6-58.63-8.23C106.43,88.11,86.43,86.49,71.68,88.93ZM177,156.65a71.69,71.69,0,0,1-98,0,47.55,47.55,0,0,1-13-48.46l.45-1.52c12-4.06,31.07-5.14,57.93,8.47,11.15,5.65,29.16,12.85,48.43,12.85a68.64,68.64,0,0,0,19.05-2.6A47.2,47.2,0,0,1,177,156.65Z\"/></svg>","scales":"<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M239.43,133l-32-80h0a8,8,0,0,0-9.16-4.84L136,62V40a8,8,0,0,0-16,0V65.58L54.26,80.19A8,8,0,0,0,48.57,85h0v.06L16.57,165a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32a7.92,7.92,0,0,0-.57-3L66.92,93.77,120,82V208H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16H136V78.42L187,67.1,160.57,133a7.92,7.92,0,0,0-.57,3c0,23.31,24.54,32,40,32s40-8.69,40-32A7.92,7.92,0,0,0,239.43,133ZM56,184c-7.53,0-22.76-3.61-23.93-14.64L56,109.54l23.93,59.82C78.76,180.39,63.53,184,56,184Zm144-32c-7.53,0-22.76-3.61-23.93-14.64L200,77.54l23.93,59.82C222.76,148.39,207.53,152,200,152Z\"/></svg>","steps":"<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M224,128a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM104,72H216a8,8,0,0,0,0-16H104a8,8,0,0,0,0,16ZM216,184H104a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM43.58,55.16,48,52.94V104a8,8,0,0,0,16,0V40a8,8,0,0,0-11.58-7.16l-16,8a8,8,0,0,0,7.16,14.32ZM79.77,156.72a23.73,23.73,0,0,0-9.6-15.95,24.86,24.86,0,0,0-34.11,4.7,23.63,23.63,0,0,0-3.57,6.46,8,8,0,1,0,15,5.47,7.84,7.84,0,0,1,1.18-2.13,8.76,8.76,0,0,1,12-1.59A7.91,7.91,0,0,1,63.93,159a7.64,7.64,0,0,1-1.57,5.78,1,1,0,0,0-.08.11L33.59,203.21A8,8,0,0,0,40,216H72a8,8,0,0,0,0-16H56l19.08-25.53A23.47,23.47,0,0,0,79.77,156.72Z\"/></svg>","note":"<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M229.66,58.34l-32-32a8,8,0,0,0-11.32,0l-96,96A8,8,0,0,0,88,128v32a8,8,0,0,0,8,8h32a8,8,0,0,0,5.66-2.34l96-96A8,8,0,0,0,229.66,58.34ZM124.69,152H104V131.31l64-64L188.69,88ZM200,76.69,179.31,56,192,43.31,212.69,64ZM224,128v80a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h80a8,8,0,0,1,0,16H48V208H208V128a8,8,0,0,1,16,0Z\"/></svg>","basket":"<svg class=\"ic hd\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M136,120v56a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm36.84-.8-5.6,56A8,8,0,0,0,174.4,184a7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.95-7.2l5.6-56a8,8,0,0,0-15.92-1.6Zm-89.68,0a8,8,0,0,0-15.92,1.6l5.6,56a8,8,0,0,0,8,7.2,7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.16-8.76ZM239.93,89.06,224.86,202.12A16.06,16.06,0,0,1,209,216H47a16.06,16.06,0,0,1-15.86-13.88L16.07,89.06A8,8,0,0,1,24,80H68.37L122,18.73a8,8,0,0,1,12,0L187.63,80H232a8,8,0,0,1,7.93,9.06ZM89.63,80h76.74L128,36.15ZM222.86,96H33.14L47,200H209Z\"/></svg>","book":"<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z\"/></svg>","cal":"<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z\"/></svg>","out":"<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z\"/></svg>","on": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z\"/></svg>", "off": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z\"/></svg>", "warn": "<svg class=\"ic\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z\"/></svg>", "caret": "<svg class=\"ic caret\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/></svg>"};
-
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fold = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
-const sel = v => (v && typeof v === "object") ? (v.name || "") : (v || "");
-const cmp = (a,b) => a.localeCompare(b,"fr",{sensitivity:"base"});
-
-function normRecipes(records){
-  return records.map(r => { const c = r.cellValuesByFieldId || {}; return {
-    id:r.id, nom:(c[F.nom]||"").trim(), statut:sel(c[F.statut]), type:sel(c[F.type]), base:sel(c[F.base]),
-    methode:sel(c[F.methode]), verre:sel(c[F.verre]), profil:(c[F.profil]||[]).map(sel), note:c[F.note]||0,
-    source:c[F.source]||"", lien:c[F.lien]||"", date:c[F.date]||"", prop:c[F.prop]||"", etapes:c[F.etapes]||"", ajust:c[F.ajust]||"",
-    ing:(c[F.ing]||[]).map(x => typeof x === "string" ? x : x.id)
-  };});
-}
-function normIngs(records){
-  return records.map(r => { const c = r.cellValuesByFieldId || {}; return {id:r.id,nom:c[FI.nom]||"",cat:sel(c[FI.cat]),stock:!!c[FI.stock]}; });
-}
-function reindex(){
-  ingMap = new Map(ings.map(i => [i.id,i]));
-  for (const r of recipes){
-    r.ingList = r.ing.map(id => ingMap.get(id) || {id,nom:(r.ingNames&&r.ingNames[id])||"?",stock:true,unknown:true});
-    r.missing = r.ingList.filter(i => !i.stock).map(i => i.nom);
-    r.hay = fold([r.nom,r.statut,r.type,r.base,r.methode,r.verre,r.profil.join(" "),r.source,r.prop,r.etapes,r.ajust,r.ingList.map(i=>i.nom).join(" ")].join(" \n "));
-  }
-}
-
-const GROUPS = ["statut","base","profil","methode","type","verre"];
-function pass(r, skip){
-  if (state.q){ for (const w of fold(state.q).split(/\s+/).filter(Boolean)) if (!r.hay.includes(w)) return false; }
-  if (state.stock && r.missing.length) return false;
-  for (const g of GROUPS){
-    if (g === skip || !state[g].size) continue;
-    if (g === "profil"){ for (const p of state.profil) if (!r.profil.includes(p)) return false; }
-    else if (!state[g].has(r[g])) return false;
-  }
-  if (state.ing && !r.ing.includes(state.ing)) return false;
-  if (state.note > 0 && r.note < state.note) return false;
-  if (state.note === -1 && r.note) return false;
-  return true;
-}
-function options(g){
-  const s = new Set();
-  for (const r of recipes){ if (g === "profil") r.profil.forEach(p => s.add(p)); else if (r[g]) s.add(r[g]); }
-  for (const v of state[g]) s.add(v);
-  return [...s].sort(cmp);
-}
-function renderChips(){
-  for (const g of GROUPS){
-    const base = recipes.filter(r => pass(r, g));
-    $("g-"+g).innerHTML = options(g).map(v => {
-      const on = state[g].has(v);
-      const n = base.filter(r => {
-        if (g !== "profil") return r[g] === v;
-        if (!r.profil.includes(v)) return false;
-        for (const p of state.profil) if (!r.profil.includes(p)) return false;
-        return true;
-      }).length;
-      return `<button type="button" class="chip${n?"":" zero"}" data-g="${g}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}<span class="n">${n}</span></button>`;
-    }).join("");
-  }
-}
-function renderIngSelect(){
-  const used = new Map();
-  for (const r of recipes) for (const i of r.ingList) used.set(i.id, i.nom);
-  const opts = [...used].sort((a,b) => cmp(a[1],b[1]));
-  $("ingsel").innerHTML = `<option value="">Tous</option>` + opts.map(([id,n]) => `<option value="${esc(id)}"${state.ing===id?" selected":""}>${esc(n)}</option>`).join("");
-}
-const STATUS = {"Validée":"ok","Testée – à ajuster":"warn","À tester":"todo"};
-function stars(n){ return n ? `<span class="stars" role="img" aria-label="${n} sur 5">${Array.from({length:5},(_,i)=>`<span class="${i<n?"on":"off"}">${i<n?IC.on:IC.off}</span>`).join("")}</span>` : `<span class="stars none">non notée</span>`; }
-function propHTML(t){
-  return t.split("\n").map(l => {
-    const s = l.trim();
-    if (!s) return `<li class="gap"></li>`;
-    if (/^Spec de référence/i.test(s)) return `<li class="ref">${esc(s)}</li>`;
-    if (/:$/.test(s)) return `<li class="sub">${esc(s)}</li>`;
-    const m = s.match(/^(\d[\d ,\/]*(?:à ?\d[\d ,\/]*)?(?:ml|traits?|tranches?|pincée|quartier|c\. à thé)?(?: \([^)]*\))?)\s+(.+)$/);
-    if (m && /\d/.test(m[1])) return `<li><span class="q">${esc(m[1].trim())}</span><span>${esc(m[2])}</span></li>`;
-    return `<li><span class="q"></span><span>${esc(s)}</span></li>`;
-  }).join("");
-}
-function stepsHTML(t){
-  const lines = t.split("\n").map(s => s.trim()).filter(Boolean);
-  return `<ol class="steps">` + lines.map(l => `<li>${esc(l.replace(/^\d+[\.\)]\s*/,""))}</li>`).join("") + `</ol>`;
-}
-function fmtDate(d){ if (!d) return ""; const x = new Date(d+"T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString("fr-CA",{day:"numeric",month:"long",year:"numeric"}); }
-function card(r){
-  const meta = [[r.base,IC.drop],[r.methode,IC.flask],[r.verre,IC.wine]].filter(x=>x[0]).map(([v,i])=>`<span class="lbl">${i}${esc(v)}</span>`).join("");
-  const link = /^https?:\/\//.test(r.lien) ? `<a href="${esc(r.lien)}" target="_blank" rel="noopener">${IC.out}Ouvrir la source</a>` : "";
-  return `<li class="card ${STATUS[r.statut]||"todo"}"><details data-id="${esc(r.id)}"${openIds.has(r.id)?" open":""}>
-    <summary>
-      <div class="top"><h2 class="name">${esc(r.nom)}</h2>${stars(r.note)}</div>
-      <div class="meta">${r.statut?`<span class="pill ${STATUS[r.statut]||"todo"}">${esc(r.statut)}</span>`:""}${meta}</div>
-      ${r.profil.length?`<div class="tags">${r.profil.map(p=>`<span class="tag">${esc(p)}</span>`).join("")}</div>`:""}
-      ${r.missing.length?`<div class="miss">${IC.warn}<span>Manque au bar : ${r.missing.map(esc).join(", ")}</span></div>`:""}
-      <div class="open-hint"><span class="lbl-open">Voir la recette</span><span class="lbl-close">Replier</span>${IC.caret}</div>
-    </summary>
-    <div class="body">
-      ${r.prop?`<section><h3>${IC.scales}Proportions</h3><ul class="spec">${propHTML(r.prop)}</ul></section>`:""}
-      ${r.etapes?`<section><h3>${IC.steps}Étapes</h3>${stepsHTML(r.etapes)}</section>`:""}
-      ${r.ajust?`<section><h3>${IC.note}Ajustements</h3><div class="notes">${esc(r.ajust.trim())}</div></section>`:""}
-      ${r.ingList.length?`<section><h3>${IC.basket}Ingrédients liés</h3><div class="ings">${r.ingList.map(i=>`<span class="ing${i.stock?"":" out"}">${esc(i.nom)}${i.stock?"":" · pas en stock"}</span>`).join("")}</div></section>`:""}
-      <section class="src"><div>${IC.book}<span>${r.type?esc(r.type)+". ":""}${esc(r.source)}</span></div>${link?`<div>${link}</div>`:""}${r.date?`<div>${IC.cal}<span>Ajoutée le ${esc(fmtDate(r.date))}</span></div>`:""}</section>
-    </div></details></li>`;
-}
-function active(){ return state.q || state.stock || state.ing || state.note || GROUPS.some(g => state[g].size); }
-function render(){
-  renderChips(); renderIngSelect();
-  const out = recipes.filter(r => pass(r));
-  out.sort((a,b) => state.sort === "nom" ? cmp(a.nom,b.nom) : state.sort === "note" ? (b.note-a.note) || cmp(a.nom,b.nom) : (b.date||"").localeCompare(a.date||"") || cmp(a.nom,b.nom));
-  $("count").innerHTML = `<b>${out.length}</b> ${out.length>1?"recettes":"recette"} sur ${recipes.length}`;
-  $("reset").hidden = !active();
-  $("list").innerHTML = out.length ? out.map(card).join("") : `<li class="empty">Aucune recette ne correspond à ces filtres. Retire un profil ou efface les filtres.</li>`;
-  const nOut = ings.filter(i => !i.stock).length;
-  $("stockhint").textContent = `Tous les ingrédients liés sont cochés En stock · ${recipes.filter(r=>!r.missing.length).length} recettes sur ${recipes.length}, ${nOut} ingrédients hors stock`;
-}
-
-document.addEventListener("click", e => {
-  const c = e.target.closest(".chip"); if (!c) return;
-  const s = state[c.dataset.g], v = c.dataset.v; s.has(v) ? s.delete(v) : s.add(v); render();
-});
-$("list").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.id) d.open ? openIds.add(d.dataset.id) : openIds.delete(d.dataset.id); }, true);
-$("q").addEventListener("input", e => { state.q = e.target.value; render(); });
-$("stock").addEventListener("change", e => { state.stock = e.target.checked; render(); });
-$("ingsel").addEventListener("change", e => { state.ing = e.target.value; render(); });
-$("notesel").addEventListener("change", e => { state.note = +e.target.value; render(); });
-$("sortsel").addEventListener("change", e => { state.sort = e.target.value; render(); });
-$("reset").addEventListener("click", () => {
-  state.q = ""; state.stock = false; state.ing = ""; state.note = 0; GROUPS.forEach(g => state[g].clear());
-  $("q").value = ""; $("stock").checked = false; $("notesel").value = "0"; render();
-});
-
-/* ---- Données : lues dans Airtable avec un jeton gardé dans ce navigateur. Rien de personnel dans ce fichier. ---- */
-const KEY = "carnet.airtable.pat", CACHE = "carnet.cache.v1";
+const $$ = s => [...document.querySelectorAll(s)];
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } },
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
-function setFresh(kind, text){
-  $("fresh").innerHTML = `<span class="dot ${kind}"></span>${esc(text)}`;
-  $("syncsum").textContent = kind === "err" ? " · à vérifier" : "";
-  if (kind === "err") $("sync").open = true;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const sel = v => (v && typeof v === "object") ? (v.name || "") : (v || "");
+const cmp = (a,b) => a.localeCompare(b,"fr",{sensitivity:"base"});
+const plural = (n, one, many) => n + " " + (n > 1 ? many : one);
+const STAT = {"Validée":"ok","Testée – à ajuster":"run","À tester":"todo"};
+const stCls = s => "st-" + (STAT[s] || "todo");
+const when = t => new Date(t).toLocaleString("fr-CA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+const fmtDate = d => { if (!d) return ""; const x = new Date(d+"T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString("fr-CA",{day:"numeric",month:"long",year:"numeric"}); };
+
+/* ---------- Données ---------- */
+let recipes = [], ings = [], dataAt = 0, dataOrigin = "";
+function normalize(recRecs, ingRecs){
+  ings = ingRecs.map(r => { const c = r.cellValuesByFieldId || {}; return {id:r.id, nom:c[FI.nom]||"", cat:sel(c[FI.cat])||"Autre", stock:!!c[FI.stock], marque:c[FI.marque]||"", ou:c[FI.ou]||""}; });
+  const im = new Map(ings.map(i => [i.id,i]));
+  recipes = recRecs.map(r => {
+    const c = r.cellValuesByFieldId || {};
+    const links = (c[F.ing]||[]).map(x => typeof x === "string" ? {id:x,name:""} : {id:x.id,name:x.name||""});
+    const ingList = links.map(l => im.get(l.id) || {id:l.id, nom:l.name||"?", stock:true, cat:"", unknown:true});
+    const o = {id:r.id, nom:(c[F.nom]||"").trim()||"Sans nom", statut:sel(c[F.statut]), type:sel(c[F.type]), base:sel(c[F.base]), methode:sel(c[F.methode]), verre:sel(c[F.verre]),
+      profil:(c[F.profil]||[]).map(sel), note:c[F.note]||0, source:c[F.source]||"", lien:c[F.lien]||"", date:c[F.date]||"", prop:c[F.prop]||"", etapes:c[F.etapes]||"", ajust:c[F.ajust]||"",
+      ingList, missing:ingList.filter(i => !i.stock)};
+    o.ok = o.missing.length === 0;
+    o.hay = fold([o.nom,o.statut,o.type,o.base,o.methode,o.verre,o.profil.join(" "),o.source,o.prop,o.etapes,o.ajust,ingList.map(i=>i.nom).join(" ")].join(" \n "));
+    return o;
+  });
 }
-const when = t => new Date(t).toLocaleString("fr-CA",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-function show(a, b){ recipes = normRecipes(a); ings = normIngs(b); reindex(); document.body.classList.toggle("nodata", !recipes.length); render(); }
-function setup(open, msg){
-  if (open) $("sync").open = true; $("forget").hidden = !store.get(KEY);
-  $("setuperr").hidden = !msg; $("setuperr").textContent = msg || "";
+
+/* ---------- Unités ---------- */
+let unit = store.get("carnet.unit") || "oz";
+const FR8 = ["","⅛","¼","⅜","½","⅝","¾","⅞"], FR3 = ["","⅓","⅔"];
+function ozText(ml){
+  const oz = ml/30, e8 = Math.round(oz*8), e3 = Math.round(oz*3);
+  const err8 = Math.abs(e8/8*30 - ml), err3 = Math.abs(e3/3*30 - ml);
+  let whole, frac, err;
+  if (err3 + 0.5 < err8){ whole = Math.floor(e3/3); frac = FR3[e3%3]; err = err3; }
+  else { whole = Math.floor(e8/8); frac = FR8[e8%8]; err = err8; }
+  const s = (whole ? String(whole) : "") + (whole && frac ? " " : "") + frac;
+  return {s: s || "0", approx: err > 1};
 }
-async function fetchTable(table, token){
-  let out = [], offset = "";
-  do {
-    const u = new URL(`https://api.airtable.com/v0/${BASE}/${table}`);
-    u.searchParams.set("pageSize","100"); u.searchParams.set("returnFieldsByFieldId","true");
-    if (offset) u.searchParams.set("offset", offset);
-    const res = await fetch(u, {headers:{Authorization:"Bearer " + token}});
-    if (!res.ok){ const e = new Error("http"); e.status = res.status; throw e; }
-    const j = await res.json();
-    out = out.concat((j.records||[]).map(r => ({id:r.id, cellValuesByFieldId:r.fields||{}})));
-    offset = j.offset || "";
-  } while (offset);
-  return out;
+const num = s => parseFloat(String(s).replace(",", "."));
+function convert(txt){
+  if (unit !== "oz") return txt;
+  return txt.replace(/\s*\((?:\d[\d \/]*)\s*oz\)/g, "").replace(/(\d+(?:[.,]\d+)?)(?:\s*(?:à|-)\s*(\d+(?:[.,]\d+)?))?\s*ml\b/g, (m, a, b) => {
+    const A = num(a), B = b ? num(b) : null;
+    if (A < 3.75 && !B) return m;
+    const x = ozText(A), y = B ? ozText(B) : null;
+    const ap = (x.approx || (y && y.approx)) ? "≈ " : "";
+    return ap + x.s + (y ? " à " + y.s : "") + " oz";
+  });
 }
-let lastRead = 0, busy = false;
-async function load(){
-  const token = store.get(KEY);
-  if (!token){ setFresh("", "Aucun jeton enregistré"); setup(true); return; }
-  $("refresh").hidden = false;
-  if (busy) return; busy = true; $("refresh").disabled = true;
-  setFresh("", "Lecture d'Airtable…");
-  try {
-    const [a,b] = await Promise.all([fetchTable(T_REC, token), fetchTable(T_ING, token)]);
-    lastRead = Date.now(); store.set(CACHE, JSON.stringify({at:lastRead,a,b}));
-    show(a,b); setup(false); memory();
-  } catch(e){
-    const kept = lastRead ? " Données du " + when(lastRead) + " affichées." : "";
-    if (e.status === 401){ setFresh("err", "Jeton refusé par Airtable." + kept); setup(true, "Airtable refuse ce jeton (401). Vérifie qu'il est complet, ou crée-en un nouveau."); }
-    else if (e.status === 403 || e.status === 404){ setFresh("err", "Accès refusé à la base." + kept); setup(true, "Le jeton n'a pas accès à la base Cocktails (" + e.status + "). Ajoute la base et la portée data.records:read au jeton."); }
-    else if (e.status === 429){ setFresh("err", "Trop de requêtes, réessaie dans 30 secondes." + kept); }
-    else if (e.status){ setFresh("err", "Airtable a répondu " + e.status + "." + kept); }
-    else { setFresh("err", "Airtable injoignable (hors ligne ?)." + kept); }
+
+/* ---------- Petits morceaux d'interface ---------- */
+function stars(n){
+  if (!n) return `<span class="help">non notée</span>`;
+  return `<span class="stars" role="img" aria-label="${n} sur 5">${[1,2,3,4,5].map(i => i <= n ? `<span class="y">${IC.starf}</span>` : `<span class="n">${IC.star}</span>`).join("")}</span>`;
+}
+function row(r, extra){
+  return `<li><button type="button" class="row ${stCls(r.statut)}" data-open="${esc(r.id)}">
+    <span class="txt"><span class="nm">${esc(r.nom)}</span>
+      <span class="mt">${r.statut?`<span class="stat ${stCls(r.statut)}">${esc(r.statut)}</span>`:""}${r.base?`<span class="lb">${IC.drop}${esc(r.base)}</span>`:""}${r.methode?`<span class="lb">${IC.flask}${esc(r.methode)}</span>`:""}${stars(r.note)}</span>
+      ${extra || ""}</span>${IC.caret}</button></li>`;
+}
+const missFlag = r => r.missing.length ? `<span class="flag">${IC.warn}<span>Manque : ${r.missing.map(i => esc(i.nom)).join(", ")}</span></span>` : "";
+const empty = (title, what, btn) => `<li class="empty"><b>${title}</b><span>${what}</span>${btn||""}</li>`;
+const byNote = (a,b) => (b.note - a.note) || ((STAT[a.statut]==="ok"?0:1) - (STAT[b.statut]==="ok"?0:1)) || cmp(a.nom,b.nom);
+function noData(){
+  const box = `<li class="empty"><b>Aucune recette sur cet appareil.</b><span>Charge ta base depuis Airtable dans Ajustements.</span><a class="btn main" href="#reglages">${IC.gear}Ouvrir Ajustements</a></li>`;
+  ["soir-ok","soir-one","rec-list","ess-run","ess-todo","buy"].forEach(id => $(id).innerHTML = box);
+  $("stock").innerHTML = ""; $("envies").innerHTML = ""; $("g-base").innerHTML = "";
+  ["soir-sum","rec-sum","ess-sum","bar-sum","ana-sum"].forEach(id => $(id).textContent = "");
+  $("tiles").innerHTML = ""; $("ana-view").innerHTML = `<div class="empty"><b>Pas de données à analyser.</b><span>Charge ta base depuis Airtable dans Ajustements.</span></div>`;
+}
+
+/* ---------- Ce soir ---------- */
+const envies = new Set();
+function renderSoir(){
+  const allP = [...new Set(recipes.flatMap(r => r.profil))].sort(cmp);
+  const fit = r => [...envies].every(p => r.profil.includes(p));
+  $("envies").innerHTML = allP.map(p => { const n = recipes.filter(r => r.ok && fit(r) && r.profil.includes(p)).length;
+    return `<button type="button" class="pill${n||envies.has(p)?"":" zero"}" data-env="${esc(p)}" aria-pressed="${envies.has(p)}">${esc(p)}<span class="n">${n}</span></button>`; }).join("");
+  const ok = recipes.filter(r => r.ok && fit(r)).sort(byNote);
+  const one = recipes.filter(r => r.missing.length === 1 && fit(r)).sort(byNote);
+  const nOk = recipes.filter(r => r.ok).length;
+  $("soir-sum").innerHTML = `Tu peux faire <b>${nOk}</b> des ${plural(recipes.length,"recette","recettes")} avec ce qu'il y a au bar.`;
+  const why = envies.size ? "avec ces envies" : "";
+  $("soir-ok").innerHTML = ok.length ? ok.map(r => row(r)).join("") : empty(`Rien de prêt ${why}.`, envies.size ? "Retire une envie pour élargir le choix." : "Aucune recette n'a tous ses ingrédients en stock. Regarde la page Bar.", envies.size ? `<button type="button" class="btn" data-clear-env>${IC.x}Retirer les envies</button>` : "");
+  $("soir-one").innerHTML = one.length ? one.map(r => row(r, missFlag(r))).join("") : empty(`Aucune recette ${why || "concernée"}.`, envies.size ? "Aucune recette à un ingrédient près ne correspond à ces envies." : "Aucune recette n'attend un seul ingrédient.");
+}
+
+/* ---------- Recettes ---------- */
+const GROUPS = ["base","statut","profil","methode","verre","type"];
+const fs = {q:"", onlyok:false, ing:"", note:0, sort:"note"}; GROUPS.forEach(g => fs[g] = new Set());
+function pass(r, skip){
+  if (fs.q){ for (const w of fold(fs.q).split(/\s+/).filter(Boolean)) if (!r.hay.includes(w)) return false; }
+  if (fs.onlyok && !r.ok) return false;
+  for (const g of GROUPS){
+    if (g === skip || !fs[g].size) continue;
+    if (g === "profil"){ for (const p of fs.profil) if (!r.profil.includes(p)) return false; }
+    else if (!fs[g].has(r[g])) return false;
   }
-  busy = false; $("refresh").disabled = false;
+  if (fs.ing && !r.ingList.some(i => i.id === fs.ing)) return false;
+  if (fs.note > 0 && r.note < fs.note) return false;
+  if (fs.note === -1 && r.note) return false;
+  return true;
 }
-function memory(){ setFresh("live", "En mémoire sur cet appareil · lu dans Airtable le " + when(lastRead)); $("syncsum").textContent = " · lu le " + when(lastRead); $("forget").hidden = false; }
-$("setup").addEventListener("submit", e => {
-  e.preventDefault();
-  const v = $("tok").value.trim(); if (!v) return;
-  if (!store.set(KEY, v)){ setup(true, "Ce navigateur refuse d'enregistrer le jeton (navigation privée ?)."); return; }
-  $("tok").value = ""; load();
-});
-$("forget").addEventListener("click", () => { store.del(KEY); store.del(CACHE); lastRead = 0; show([],[]); $("refresh").hidden = true; setFresh("", "Jeton et données effacés de cet appareil"); setup(true); });
-$("refresh").addEventListener("click", load);
-(function boot(){
-  document.body.classList.add("nodata");
-  try { const c = JSON.parse(store.get(CACHE) || "null"); if (c && c.a){ lastRead = c.at; show(c.a, c.b); } } catch(e){}
-  /* Aucun appel à Airtable à l'ouverture : seulement au bouton, ou juste après l'enregistrement du jeton. */
-  if (!store.get(KEY)){ setFresh("", "Aucun jeton enregistré"); setup(true); return; }
-  $("refresh").hidden = false;
-  if (lastRead) memory(); else { setFresh("", "Rien en mémoire sur cet appareil. Touche Charger depuis Airtable."); $("sync").open = true; }
+function renderRecettes(){
+  for (const g of GROUPS){
+    const vals = new Set(); recipes.forEach(r => g === "profil" ? r.profil.forEach(p => vals.add(p)) : r[g] && vals.add(r[g])); fs[g].forEach(v => vals.add(v));
+    const base = recipes.filter(r => pass(r, g));
+    $("g-"+g).innerHTML = [...vals].sort(cmp).map(v => {
+      const n = base.filter(r => g === "profil" ? [...fs.profil, v].every(p => r.profil.includes(p)) : r[g] === v).length;
+      return `<button type="button" class="pill${n||fs[g].has(v)?"":" zero"}" data-g="${g}" data-v="${esc(v)}" aria-pressed="${fs[g].has(v)}">${esc(v)}<span class="n">${n}</span></button>`;
+    }).join("");
+  }
+  const used = new Map(); recipes.forEach(r => r.ingList.forEach(i => used.set(i.id, i.nom)));
+  $("ingsel").innerHTML = `<option value="">Tous</option>` + [...used].sort((a,b) => cmp(a[1],b[1])).map(([id,n]) => `<option value="${esc(id)}"${fs.ing===id?" selected":""}>${esc(n)}</option>`).join("");
+  const out = recipes.filter(r => pass(r));
+  out.sort(fs.sort === "nom" ? (a,b) => cmp(a.nom,b.nom) : fs.sort === "date" ? (a,b) => (b.date||"").localeCompare(a.date||"") || cmp(a.nom,b.nom) : byNote);
+  const nf = GROUPS.filter(g => g !== "base").reduce((n,g) => n + fs[g].size, 0) + (fs.onlyok?1:0) + (fs.ing?1:0) + (fs.note?1:0);
+  $("morecount").textContent = nf ? plural(nf,"actif","actifs") : "";
+  const act = fs.q || nf || fs.base.size;
+  $("reset").hidden = !act;
+  $("rec-sum").innerHTML = act ? `<b>${out.length}</b> sur ${plural(recipes.length,"recette","recettes")}` : plural(recipes.length,"recette","recettes");
+  $("rec-list").innerHTML = out.length ? out.map(r => row(r, missFlag(r))).join("") : empty("Aucune recette ne correspond.", "Retire un filtre ou efface la recherche.", `<button type="button" class="btn" data-reset>${IC.x}Effacer les filtres</button>`);
+}
+function resetFilters(){ fs.q = ""; fs.onlyok = false; fs.ing = ""; fs.note = 0; GROUPS.forEach(g => fs[g].clear()); $("q").value = ""; $("onlyok").checked = false; $("notesel").value = "0"; renderRecettes(); }
+
+/* ---------- Essais ---------- */
+function excerpt(t){
+  const lines = String(t||"").split("\n").map(s => s.trim()).filter(s => s && !/^=+/.test(s));
+  const s = lines.join(" ").replace(/\s+/g," ");
+  return s.length > 160 ? s.slice(0,157).replace(/\s\S*$/,"") + "…" : s;
+}
+function renderEssais(){
+  const run = recipes.filter(r => STAT[r.statut] === "run").sort((a,b) => (b.ok-a.ok) || cmp(a.nom,b.nom));
+  const todo = recipes.filter(r => STAT[r.statut] === "todo").sort((a,b) => (b.ok-a.ok) || (b.date||"").localeCompare(a.date||""));
+  const nOk = todo.filter(r => r.ok).length;
+  $("ess-sum").innerHTML = `<b>${todo.length}</b> à tester, dont ${nOk} ${nOk>1?"réalisables":"réalisable"} ce soir; <b>${run.length}</b> à ajuster.`;
+  const ex = r => `<span class="ex">${esc(excerpt(r.ajust))}</span>${r.ok ? "" : missFlag(r)}`;
+  $("ess-run").innerHTML = run.length ? run.map(r => row(r, ex(r))).join("") : empty("Rien à ajuster.", "Aucune recette n'a le statut « Testée – à ajuster ».");
+  $("ess-todo").innerHTML = todo.length ? todo.map(r => row(r, ex(r))).join("") : empty("Rien à tester.", "Aucune recette n'a le statut « À tester ».");
+}
+
+/* ---------- Bar ---------- */
+function renderBar(){
+  const out = ings.filter(i => !i.stock), inS = ings.filter(i => i.stock);
+  const buy = out.map(i => ({i, uses:recipes.filter(r => r.ingList.some(x => x.id === i.id)), unlock:recipes.filter(r => r.missing.length === 1 && r.missing[0].id === i.id)}))
+    .filter(x => x.uses.length).sort((a,b) => (b.unlock.length - a.unlock.length) || (b.uses.length - a.uses.length) || cmp(a.i.nom,b.i.nom));
+  $("bar-sum").innerHTML = `<b>${inS.length}</b> ingrédients en stock, <b>${out.length}</b> hors stock.`;
+  $("buy").innerHTML = buy.length ? buy.map(x => `<li class="ingrow"><div class="txt"><span class="nm">${esc(x.i.nom)}</span>
+      ${x.i.marque?`<span class="small">${esc(x.i.marque)}</span>`:""}
+      <span class="small">${x.unlock.length ? "Débloque : " + x.unlock.map(r => esc(r.nom)).join(", ") : "Utilisé dans : " + x.uses.map(r => esc(r.nom)).join(", ")}</span>
+      ${x.i.ou?`<span class="small">${IC.cart} ${esc(x.i.ou)}</span>`:""}</div>
+      ${x.unlock.length ? `<div class="big">${x.unlock.length}<small>${x.unlock.length>1?"recettes":"recette"}</small></div>` : ""}</li>`).join("")
+    : `<li class="empty"><b>Rien à racheter.</b><span>Tous les ingrédients de tes recettes sont cochés en stock.</span></li>`;
+  const cats = new Map(); inS.forEach(i => { if (!cats.has(i.cat)) cats.set(i.cat, []); cats.get(i.cat).push(i); });
+  $("stock").innerHTML = inS.length ? [...cats].sort((a,b) => cmp(a[0],b[0])).map(([c,list]) => `<div class="cat"><h3>${esc(c)} · ${list.length}</h3><div class="chips">${list.sort((a,b)=>cmp(a.nom,b.nom)).map(i => `<span class="chip" title="${esc(i.marque)}">${esc(i.nom)}</span>`).join("")}</div></div>`).join("")
+    : `<div class="empty"><b>Aucun ingrédient coché en stock.</b><span>Coche la case « En stock » dans Airtable, puis recharge.</span></div>`;
+}
+
+/* ---------- Analyses ---------- */
+let anaView = store.get("carnet.ana") || "coll";
+function bars(list, cls){
+  if (!list.length) return `<div class="empty"><b>Rien à montrer.</b></div>`;
+  const max = Math.max(...list.map(x => x[1]));
+  return `<ul class="bars">${list.map(([l,v,c]) => `<li class="bar"><span class="l" title="${esc(l)}">${esc(l)}</span><span class="t"><span class="f ${c||cls||""}" style="width:${max?Math.max(4,v/max*100):0}%"></span></span><span class="v">${v}</span></li>`).join("")}</ul>`;
+}
+const countBy = (arr, f) => { const m = new Map(); arr.forEach(x => { const k = f(x) || "Non précisé"; m.set(k, (m.get(k)||0)+1); }); return [...m].sort((a,b) => (b[1]-a[1]) || cmp(a[0],b[0])); };
+function renderAnalyses(){
+  const n = recipes.length, rated = recipes.filter(r => r.note), avg = rated.length ? rated.reduce((s,r) => s + r.note, 0)/rated.length : 0;
+  const st = k => recipes.filter(r => STAT[r.statut] === k).length;
+  $("ana-sum").innerHTML = `${plural(n,"recette","recettes")} : ${st("ok")} validées, ${st("run")} à ajuster, ${st("todo")} à tester. ${rated.length ? `Note moyenne <b>${avg.toLocaleString("fr-CA",{maximumFractionDigits:1})}</b> sur ${rated.length} notées.` : "Aucune recette notée."}`;
+  const last = recipes.map(r => r.date).filter(Boolean).sort().pop();
+  $("tiles").innerHTML = [["Recettes",n,"dans la base"],["Validées",st("ok"),"goûtées et retenues"],["Réalisables",recipes.filter(r=>r.ok).length,"avec le bar actuel"],["Dernier ajout",last?new Date(last+"T12:00:00").toLocaleDateString("fr-CA",{day:"numeric",month:"short"}):"—",last?String(last).slice(0,4):"aucune date"]]
+    .map(([k,v,s]) => `<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join("");
+  $$("#anaseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === anaView));
+  let h = "";
+  if (anaView === "coll"){
+    h = `<div class="grid2"><div class="card"><h3>${IC.droph}Par base</h3>${bars(countBy(recipes, r => r.base))}</div>
+      <div class="card"><h3>${IC.flagh}Par statut</h3>${bars(countBy(recipes, r => r.statut).map(([l,v]) => [l,v,STAT[l]==="ok"?"ink":STAT[l]==="run"?"":"mut"]))}</div>
+      <div class="card"><h3>${IC.flaskh}Par méthode</h3>${bars(countBy(recipes, r => r.methode))}</div>
+      <div class="card"><h3>${IC.tagh}Par profil</h3>${bars(countBy(recipes.flatMap(r => r.profil.map(p => ({p}))), x => x.p))}</div></div>`;
+  } else if (anaView === "notes"){
+    const dist = [5,4,3,2,1].map(k => [k + (k>1?" étoiles":" étoile"), recipes.filter(r => r.note === k).length]);
+    const top = rated.slice().sort(byNote).slice(0,6);
+    h = `<div class="grid2"><div class="card"><h3>${IC.starh}Répartition des notes</h3>${rated.length ? bars(dist) : `<div class="empty"><b>Aucune recette notée.</b><span>Ajoute une note dans Airtable.</span></div>`}<p class="help">${plural(n - rated.length,"recette non notée","recettes non notées")}.</p></div>
+      <div class="card"><h3>${IC.checkh}Les mieux notées</h3><ul class="rows">${top.length ? top.map(r => row(r)).join("") : empty("Aucune recette notée.","")}</ul></div></div>`;
+  } else {
+    const use = new Map(); recipes.forEach(r => r.ingList.forEach(i => use.set(i.id, {i, n:(use.get(i.id)?.n||0)+1})));
+    const top = [...use.values()].sort((a,b) => (b.n-a.n) || cmp(a.i.nom,b.i.nom)).slice(0,12);
+    h = `<div class="card"><h3>${IC.basketh}Ingrédients les plus utilisés</h3>${bars(top.map(x => [x.i.nom + (x.i.stock ? "" : " · hors stock"), x.n, x.i.stock ? "" : "mut"]))}<p class="help">Nombre de recettes qui utilisent chaque ingrédient. En gris : hors stock.</p></div>`;
+  }
+  $("ana-view").innerHTML = h;
+}
+
+/* ---------- Feuille de recette ---------- */
+function propHTML(t){
+  return t.split("\n").map(l => {
+    const s = l.trim();
+    if (!s) return `<li class="gap"></li>`;
+    if (/^Spec de référence/i.test(s)) return `<li class="ref">${esc(convert(s))}</li>`;
+    if (/:$/.test(s)) return `<li class="sub">${esc(s)}</li>`;
+    const m = s.match(/^(\d[\d ,\/]*(?:à ?\d[\d ,\/]*)?(?:ml|traits?|tranches?|pincée|quartier|c\. à thé)?(?: \([^)]*\))?)\s+(.+)$/);
+    if (m && /\d/.test(m[1])) return `<li><span class="q">${esc(convert(m[1].trim()))}</span><span>${esc(convert(m[2]))}</span></li>`;
+    return `<li><span class="q"></span><span>${esc(convert(s))}</span></li>`;
+  }).join("");
+}
+const stepsHTML = t => `<ol class="steps">${t.split("\n").map(s => s.trim()).filter(Boolean).map(l => `<li>${esc(l.replace(/^\d+[\.\)]\s*/,""))}</li>`).join("")}</ol>`;
+let openId = null;
+function fillSheet(r){
+  $("sh-title").textContent = r.nom;
+  $("sh-meta").innerHTML = `${r.statut?`<span class="stat ${stCls(r.statut)}">${esc(r.statut)}</span>`:""}${stars(r.note)}${r.base?`<span class="lb">${IC.drop}${esc(r.base)}</span>`:""}${r.methode?`<span class="lb">${IC.flask}${esc(r.methode)}</span>`:""}${r.verre?`<span class="lb">${IC.wine}${esc(r.verre)}</span>`:""}`;
+  const link = /^https?:\/\//.test(r.lien) ? `<div>${IC.out}<a href="${esc(r.lien)}" target="_blank" rel="noopener">Ouvrir la source</a></div>` : "";
+  $("sh-body").innerHTML = `
+    ${r.profil.length ? `<div class="tags">${r.profil.map(p => `<span class="tag">${esc(p)}</span>`).join("")}</div>` : ""}
+    ${r.missing.length ? `<div class="alert sig">${IC.warn}<span>Manque au bar : ${r.missing.map(i => esc(i.nom)).join(", ")}</span></div>` : ""}
+    ${r.prop ? `<section><h3>${IC.scalesh}Proportions <span class="help">· ${unit === "oz" ? "en onces" : "en millilitres"}</span></h3><ul class="spec">${propHTML(r.prop)}</ul></section>` : ""}
+    ${r.etapes ? `<section><h3>${IC.stepsh}Étapes</h3>${stepsHTML(r.etapes)}</section>` : ""}
+    ${r.ajust ? `<section><h3>${IC.noteh}Ajustements</h3><p class="notes">${esc(r.ajust.trim())}</p></section>` : ""}
+    ${r.ingList.length ? `<section><h3>${IC.basketh}Ingrédients liés</h3><div class="chips">${r.ingList.map(i => `<span class="chip${i.stock?"":" out"}">${esc(i.nom)}${i.stock?"":" · hors stock"}</span>`).join("")}</div></section>` : ""}
+    <section class="src"><div>${IC.book}<span>${r.type?esc(r.type)+". ":""}${esc(r.source)||"Source non précisée"}</span></div>${link}${r.date?`<div>${IC.cal}<span>Ajoutée le ${esc(fmtDate(r.date))}</span></div>`:""}</section>`;
+}
+function openSheet(id){
+  const r = recipes.find(x => x.id === id); if (!r) return;
+  openId = id; fillSheet(r);
+  const d = $("sheet"); if (!d.open) d.showModal();
+  $("sh-body").scrollTop = 0;
+}
+function closeSheet(){ const d = $("sheet"); if (d.open) d.close(); }
+$("sheet").addEventListener("close", () => { openId = null; });
+$("sh-close").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", e => { if (e.target === e.currentTarget) closeSheet(); });
+(function(){ /* glisser vers le bas pour fermer, sur iPhone */
+  const d = $("sheet"), h = $("sh-head"), g = d.querySelector(".grab"); let y0 = null, dy = 0;
+  const s = e => { if (innerWidth >= 900) return; y0 = e.touches[0].clientY; dy = 0; d.style.transition = "none"; };
+  const m = e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); d.style.transform = `translateY(${dy}px)`; };
+  const u = () => { if (y0 === null) return; d.style.transition = ""; d.style.transform = ""; if (dy > 90) closeSheet(); y0 = null; };
+  [h,g].forEach(el => { el.addEventListener("touchstart", s, {passive:true}); el.addEventListener("touchmove", m, {passive:true}); el.addEventListener("touchend", u); });
 })();
+
+/* ---------- Ajustements ---------- */
+const mq = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(){
+  const t = store.get("carnet.theme") || "auto";
+  document.documentElement.dataset.theme = t === "auto" ? (mq.matches ? "dark" : "light") : t;
+  $$("#themeseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+}
+mq.addEventListener("change", () => { if ((store.get("carnet.theme") || "auto") === "auto") applyTheme(); });
+$("themeseg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; store.set("carnet.theme", b.dataset.t); applyTheme(); });
+function applyUnit(){ $$("#unitseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.u === unit)); }
+$("unitseg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; unit = b.dataset.u; store.set("carnet.unit", unit); applyUnit(); if (openId) fillSheet(recipes.find(r => r.id === openId)); });
+function setConn(kind, text){
+  $("cdot").className = "d" + (kind === "live" ? " live" : kind === "err" ? " err" : "");
+  $("ctext").textContent = text;
+  $("geardot").hidden = !(kind === "err" || kind === "none");
+}
+
+/* ---------- Pages ---------- */
+const PAGES = {soir:1, recettes:1, essais:1, bar:1, analyses:1, reglages:1};
+function route(){
+  let v = location.hash.slice(1);
+  if (!PAGES[v]) v = store.get("carnet.page") || "soir";
+  if (!PAGES[v]) v = "soir";
+  store.set("carnet.page", v);
+  $$(".rail button").forEach(b => b.dataset.go === v ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  $$("section[data-v]").forEach(s => s.classList.toggle("on", s.dataset.v === v));
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange", route);
+$$(".rail button").forEach(b => b.addEventListener("click", () => { if (location.hash.slice(1) === b.dataset.go) route(); else location.hash = b.dataset.go; }));
+
+function renderAll(){
+  if (!recipes.length){ noData(); return; }
+  renderSoir(); renderRecettes(); renderEssais(); renderBar(); renderAnalyses();
+  if (openId){ const r = recipes.find(x => x.id === openId); r ? fillSheet(r) : closeSheet(); }
+}
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-open]"); if (o){ openSheet(o.dataset.open); return; }
+  const env = e.target.closest("[data-env]"); if (env){ const v = env.dataset.env; envies.has(v) ? envies.delete(v) : envies.add(v); renderSoir(); return; }
+  if (e.target.closest("[data-clear-env]")){ envies.clear(); renderSoir(); return; }
+  const p = e.target.closest(".pill[data-g]"); if (p){ const s = fs[p.dataset.g], v = p.dataset.v; s.has(v) ? s.delete(v) : s.add(v); renderRecettes(); return; }
+  if (e.target.closest("[data-reset]")){ resetFilters(); return; }
+  const a = e.target.closest("#anaseg button"); if (a){ anaView = a.dataset.a; store.set("carnet.ana", anaView); renderAnalyses(); return; }
+});
+$("q").addEventListener("input", e => { fs.q = e.target.value; renderRecettes(); });
+$("onlyok").addEventListener("change", e => { fs.onlyok = e.target.checked; renderRecettes(); });
+$("ingsel").addEventListener("change", e => { fs.ing = e.target.value; renderRecettes(); });
+$("notesel").addEventListener("change", e => { fs.note = +e.target.value; renderRecettes(); });
+$("sortsel").addEventListener("change", e => { fs.sort = e.target.value; renderRecettes(); });
+$("reset").addEventListener("click", resetFilters);
+
+/* ---------- Source des données (propre à la version) ---------- */
+function onData(rec, ing, at, origin){ normalize(rec, ing); dataAt = at; dataOrigin = origin; renderAll(); }
+/* Version GitHub : rien de personnel dans le fichier. Les données restent sur l'appareil;
+   Airtable n'est appelé qu'au bouton « Charger depuis Airtable » (2 appels). */
+const KEY = "carnet.airtable.pat", CACHE = "carnet.cache.v1";
+const DL = {
+  busy:false,
+  ui(){ const has = !!store.get(KEY); $("reload").hidden = !has; $("tokform").hidden = has; $("chtok").hidden = !has; $("forget").hidden = !has && !store.get(CACHE); },
+  start(){
+    let c = null; try { c = JSON.parse(store.get(CACHE) || "null"); } catch(e){}
+    if (c && c.a){ dataAt = c.at; onData(c.a, c.b, c.at, "cache"); }
+    this.ui();
+    if (!store.get(KEY)) setConn("none", "Aucun jeton enregistré. Colle ton jeton Airtable ci-dessous.");
+    else if (c && c.a) setConn("live", "Gardé sur cet appareil · lu dans Airtable le " + when(c.at) + ".");
+    else setConn("none", "Rien sur cet appareil. Touche « Charger depuis Airtable ».");
+  },
+  async fetchTable(table, token){
+    let out = [], offset = "";
+    do {
+      const u = new URL(`https://api.airtable.com/v0/${BASE}/${table}`);
+      u.searchParams.set("pageSize","100"); u.searchParams.set("returnFieldsByFieldId","true");
+      if (offset) u.searchParams.set("offset", offset);
+      const res = await fetch(u, {headers:{Authorization:"Bearer " + token}});
+      if (!res.ok){ const e = new Error("http"); e.status = res.status; throw e; }
+      const j = await res.json();
+      out = out.concat((j.records||[]).map(r => ({id:r.id, cellValuesByFieldId:r.fields||{}})));
+      offset = j.offset || "";
+    } while (offset);
+    return out;
+  },
+  async reload(){
+    const token = store.get(KEY); if (!token || this.busy) return;
+    this.busy = true; $("reload").disabled = true; setConn("", "Lecture d'Airtable…");
+    const kept = dataAt ? " Les données du " + when(dataAt) + " restent affichées." : "";
+    try {
+      const [a,b] = await Promise.all([this.fetchTable(T_REC, token), this.fetchTable(T_ING, token)]);
+      const at = Date.now(); store.set(CACHE, JSON.stringify({at, a, b}));
+      onData(a, b, at, "airtable"); setConn("live", "Gardé sur cet appareil · lu dans Airtable le " + when(at) + ".");
+      $("tokerr").hidden = true;
+    } catch(e){
+      if (e.status === 401){ setConn("err", "Airtable refuse le jeton." + kept); this.tokErr("Airtable refuse ce jeton (401). Vérifie qu'il est complet ou crée-en un nouveau."); }
+      else if (e.status === 403 || e.status === 404){ setConn("err", "Le jeton n'a pas accès à la base Cocktails." + kept); this.tokErr("Ajoute la base Cocktails et la portée data.records:read à ce jeton (" + e.status + ")."); }
+      else if (e.status === 429) setConn("err", "Trop de requêtes. Réessaie dans 30 secondes." + kept);
+      else if (e.status) setConn("err", "Airtable a répondu " + e.status + ". Réessaie plus tard." + kept);
+      else setConn("err", "Airtable injoignable. Vérifie ta connexion." + kept);
+    }
+    this.busy = false; $("reload").disabled = false; this.ui();
+  },
+  tokErr(msg){ $("tokform").hidden = false; $("tokerr").textContent = msg; $("tokerr").hidden = false; }
+};
+$("reload").addEventListener("click", () => DL.reload());
+$("tokform").addEventListener("submit", e => {
+  e.preventDefault(); const v = $("tok").value.trim(); if (!v) return;
+  if (!store.set(KEY, v)){ DL.tokErr("Ce navigateur refuse d'enregistrer le jeton (navigation privée ?)."); return; }
+  $("tok").value = ""; $("tokerr").hidden = true; DL.ui(); DL.reload();
+});
+$("chtok").addEventListener("click", () => { $("tokform").hidden = false; $("tok").focus(); });
+let armed = null;
+$("forget").addEventListener("click", () => {
+  const b = $("forget");
+  if (!armed){ b.dataset.l = b.innerHTML; b.innerHTML = b.dataset.l.replace(/Effacer[^<]*/, "Toucher encore pour effacer"); armed = setTimeout(() => { b.innerHTML = b.dataset.l; armed = null; }, 4000); return; }
+  clearTimeout(armed); armed = null; b.innerHTML = b.dataset.l;
+  store.del(KEY); store.del(CACHE); dataAt = 0; onData([], [], 0, ""); DL.ui();
+  setConn("none", "Jeton et données effacés de cet appareil.");
+});
+
+
+applyTheme(); applyUnit(); route(); noData();
+DL.start();
 </script>
 </body>
 </html>
