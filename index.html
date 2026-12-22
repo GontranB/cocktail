@@ -51,18 +51,19 @@ button,.pill,.row,.seg button,.rail button{touch-action:manipulation;-webkit-tap
 
 /* ---------- Menu d'icônes ---------- */
 .rail{position:fixed;left:calc(8px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
-.rail button{width:48px;height:48px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--nav);cursor:pointer;position:relative;padding:0;transition:transform 120ms var(--ease-out)}
-.rail button:active{transform:scale(.97)}
-.rail svg{width:26px;height:26px}
+.rail button{width:48px;height:48px;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--nav);cursor:pointer;position:relative;padding:0}
+.rail svg{width:26px;height:26px;transition:transform 120ms var(--ease-out)}
+.rail button:active svg{transform:scale(.88)}
 .rail .on{display:none}
-.rail button[aria-current=page] .off{display:none}
-.rail button[aria-current=page] .on{display:block;width:32px;height:32px}
-.rail button[aria-current=page]{color:var(--accent-txt);background:var(--accent-08)}
+.rail button[aria-current=page] svg,.rail button[aria-current=page] .dot{visibility:hidden} /* l'icône est dans la bulle */
+.rail .ind{--b:52px;position:absolute;left:0;top:0;width:var(--b);height:var(--b);border-radius:999px;background:var(--accent);color:#FFFFFF;display:grid;place-items:center;pointer-events:none;z-index:2;box-shadow:0 0 0 4px var(--paper),0 4px 14px rgba(0,0,0,.22);will-change:transform}
+.rail .ind::before{content:"";position:absolute;inset:0;border-radius:999px;box-shadow:0 0 0 10px var(--accent-35);opacity:0}
+.rail .ind svg{display:block;width:30px;height:30px}
 .rail .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 @media (hover:hover) and (pointer:fine){.rail button:not([aria-current]):hover{color:var(--ink);background:var(--ink-10)}}
 .wrap{max-width:1000px;margin:0 auto;padding:24px 16px 48px 88px}
-@media (max-width:600px){.rail{padding:6px 4px}.rail button{width:44px;height:44px}.wrap{padding-left:68px;padding-right:10px}}
-@media (max-height:460px){.rail{gap:0;padding:4px}.rail button{height:42px}}
+@media (max-width:600px){.rail{padding:6px 2px;left:calc(4px + env(safe-area-inset-left))}.rail .ind{--b:46px}.rail .ind svg{width:28px;height:28px}.rail button{width:44px;height:44px}.wrap{padding-left:68px;padding-right:10px}}
+@media (max-height:460px){.rail .ind{--b:46px}.rail{gap:0;padding:4px}.rail button{height:42px}}
 
 /* ---------- Pages ---------- */
 section[data-v]{display:none;flex-direction:column;gap:24px}
@@ -258,8 +259,8 @@ ol.steps li::marker{font-weight:700}
 .src a{color:var(--accent-txt);font-weight:700}
 
 @media (prefers-reduced-motion:reduce){
-  .rail button,.pill,.btn,.seg button,.row,.xbtn,.caret,.pchip{transition:none}
-  .rail button:active,.pill:active,.btn:active,.seg button:active,.row:active,.xbtn:active,.pchip:active{transform:none}
+  .rail svg,.pill,.btn,.seg button,.row,.xbtn,.caret,.pchip{transition:none}
+  .rail button:active svg,.pill:active,.btn:active,.seg button:active,.row:active,.xbtn:active,.pchip:active{transform:none}
   dialog.sheet,dialog.sheet[open]{transform:none;transition:opacity 200ms,overlay 200ms allow-discrete,display 200ms allow-discrete}
   dialog.sheet{opacity:0} dialog.sheet[open]{opacity:1}
   @starting-style{dialog.sheet[open]{opacity:0;transform:none}}
@@ -268,6 +269,7 @@ ol.steps li::marker{font-weight:700}
 </head>
 <body>
 <nav class="rail" aria-label="Pages">
+  <span class="ind" id="ind" aria-hidden="true"></span>
   <button data-go="soir" aria-label="Ce soir" title="Ce soir"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,45.66A8,8,0,0,0,232,32H24a8,8,0,0,0-5.66,13.66L120,147.31V208H88a8,8,0,0,0,0,16h80a8,8,0,0,0,0-16H136V147.31ZM43.31,48H212.69l-16,16H59.31ZM128,132.69,75.31,80H180.69Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,45.66A8,8,0,0,0,232,32H24a8,8,0,0,0-5.66,13.66L120,147.31V208H88a8,8,0,0,0,0,16h80a8,8,0,0,0,0-16H136V147.31Zm-25,2.34-16,16H59.31l-16-16Z"/></svg></button>
   <button data-go="recettes" aria-label="Recettes" title="Recettes"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72h72a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm88,48H40a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16Zm109.66,13.66a8,8,0,0,1-11.32,0L206,177.36A40,40,0,1,1,217.36,166l20.3,20.3A8,8,0,0,1,237.66,197.66ZM184,168a24,24,0,1,0-24-24A24,24,0,0,0,184,168Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72h72a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm88,48H40a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16Zm109.66,2.34L217.36,166A40,40,0,1,0,206,177.36l20.3,20.3a8,8,0,0,0,11.32-11.32Z"/></svg></button>
   <button data-go="essais" aria-label="Essais" title="Essais"><svg class="off" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z"/></svg><svg class="on" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23Zm-90.08-42.91c-15.91-8.05-31.05-12.32-45.22-12.81l24.47-40.8A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167C171.4,169.34,154.29,168.34,131.61,156.86Z"/></svg></button>
@@ -376,7 +378,7 @@ ol.steps li::marker{font-weight:700}
       <div style="display:flex;flex-direction:column;gap:24px">
         <details class="card fold" data-fold="theme" open><summary><h3><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,16.37a86.4,86.4,0,0,1,16,3V212.67a86.4,86.4,0,0,1-16,3Zm32,9.26a87.81,87.81,0,0,1,16,10.54V195.83a87.81,87.81,0,0,1-16,10.54ZM40,128a88.11,88.11,0,0,1,80-87.63V215.63A88.11,88.11,0,0,1,40,128Zm160,50.54V77.46a87.82,87.82,0,0,1,0,101.08Z"/></svg>Apparence</h3><svg class="ic caret" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary><div class="foldbody set">
           <div class="seg" id="themeseg" role="group" aria-label="Apparence">
-            <button type="button" data-t="auto" aria-pressed="false">Automatique</button>
+            <button type="button" data-t="auto" aria-pressed="false" aria-label="Automatique"><span class="lg">Automatique</span><span class="sm">Auto</span></button>
             <button type="button" data-t="light" aria-pressed="false">Clair</button>
             <button type="button" data-t="dark" aria-pressed="false">Sombre</button>
           </div>
@@ -923,6 +925,28 @@ document.addEventListener("toggle", e => { const d = e.target; if (d && d.matche
 $$("details[data-fold]").forEach(d => { if (!foldOpen(d.dataset.fold)) d.open = false; });
 const setCnt = (id, n) => { const el = $(id); if (el) el.textContent = n === "" ? "" : "· " + n; };
 
+/* ---------- Bulle du menu ---------- */
+let indA = null;
+const railCur = () => document.querySelector(".rail button[aria-current=page]");
+function moveInd(go){
+  const rail = document.querySelector(".rail"), i = $("ind"), b = railCur(); if (!b) return;
+  const W = rail.clientWidth, n = i.offsetWidth, x = W - n + (innerWidth <= 600 ? 14 : 15), y = b.offsetTop + (b.offsetHeight - n)/2;
+  const m = new DOMMatrix(getComputedStyle(i).transform); if (indA) indA.cancel();
+  const T = (x,y,s) => `translate(${x}px,${y}px) scale(${s})`;
+  i.innerHTML = b.querySelector(".on").outerHTML;
+  i.style.transform = T(x,y,1);
+  if (go !== true || !rail.classList.contains("rdy") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  indA = i.animate([
+    {transform:T(m.e,m.f,m.a||1), easing:"cubic-bezier(.4,0,.6,1)"},
+    {transform:T((W-n)/2,y,.62), offset:.26, easing:"cubic-bezier(.16,1,.3,1)"},
+    {transform:T(W+16,y,1.55), offset:.58, easing:"cubic-bezier(.5,0,.4,1)"},
+    {transform:T(x-4,y,.9), offset:.82, easing:"cubic-bezier(.3,0,.3,1)"},
+    {transform:T(x,y,1)}], {duration:760});
+  i.animate([{opacity:0,transform:"scale(.6)"},{opacity:0,transform:"scale(.6)",offset:.3},{opacity:1,transform:"scale(1)",offset:.55},{opacity:0,transform:"scale(1.5)"}], {duration:760, pseudoElement:"::before"});
+}
+addEventListener("resize", () => moveInd());
+requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(".rail").classList.add("rdy"))); /* aucun mouvement à l'ouverture */
+
 /* ---------- Pages ---------- */
 const PAGES = {soir:1, recettes:1, essais:1, bar:1, analyses:1, reglages:1};
 function route(){
@@ -930,8 +954,10 @@ function route(){
   if (!PAGES[v]) v = store.get("carnet.page") || "soir";
   if (!PAGES[v]) v = "soir";
   store.set("carnet.page", v);
+  const was = railCur();
   $$(".rail button").forEach(b => b.dataset.go === v ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
   $$("section[data-v]").forEach(s => s.classList.toggle("on", s.dataset.v === v));
+  if (railCur() !== was) moveInd(true);
   window.scrollTo(0,0);
 }
 addEventListener("hashchange", route);
