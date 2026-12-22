@@ -441,16 +441,23 @@ const when = t => new Date(t).toLocaleString("fr-CA",{day:"numeric",month:"long"
 const fmtDate = d => { if (!d) return ""; const x = new Date(d+"T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString("fr-CA",{day:"numeric",month:"long",year:"numeric"}); };
 
 /* ---------- Données ---------- */
-let recipes = [], ings = [], dataAt = 0, dataOrigin = "", rawRec = [], rawIng = [];
+let recipes = [], ings = [], dataAt = 0, dataOrigin = "", rawRec = [], rawIng = [], types = new Map();
+/* Le nom d'un produit est son ingrédient (Gin, Tequila…), la marque va dans « Marque ». Une recette liée à « Gin » se fait avec n'importe quel gin en stock. */
+const typeKey = n => String(n ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g,"'").replace(/\s+/g," ").trim();
 function normalize(recRecs, ingRecs){
   ings = ingRecs.map(r => { const c = r.cellValuesByFieldId || {}; const cb = c[FI.cb];
     return {id:r.id, nom:c[FI.nom]||"Sans nom", cat:sel(c[FI.cat])||"Autre", stock:!!c[FI.stock], marque:c[FI.marque]||"", ou:c[FI.ou]||"", notes:c[FI.notes]||"",
       abv:typeof c[FI.abv] === "number" ? c[FI.abv] : null, achat:c[FI.achat]||"", cb:(cb && typeof cb === "object" ? cb.text : cb) || "", rach:!!c[FI.rach]}; });
   const im = new Map(ings.map(i => [i.id,i]));
+  types = new Map(); ings.forEach(i => { const k = typeKey(i.nom); if (!types.has(k)) types.set(k, []); types.get(k).push(i); });
   recipes = recRecs.map(r => {
     const c = r.cellValuesByFieldId || {};
     const links = (c[F.ing]||[]).map(x => typeof x === "string" ? {id:x,name:""} : {id:x.id,name:x.name||""});
-    const ingList = links.map(l => im.get(l.id) || {id:l.id, nom:l.name||"?", stock:true, cat:"", unknown:true});
+    const ingList = links.map(l => {
+      const rec = im.get(l.id); const nom = rec ? rec.nom : (l.name || "?"); const type = typeKey(nom);
+      const bottles = rec ? (types.get(type) || [rec]) : []; const avail = bottles.filter(b => b.stock);
+      return {id:l.id, nom, type, bottles, avail, stock: rec ? avail.length > 0 : true, rach: bottles.some(b => b.rach), unknown: !rec};
+    });
     const o = {id:r.id, nom:(c[F.nom]||"").trim()||"Sans nom", statut:sel(c[F.statut]), type:sel(c[F.type]), base:sel(c[F.base]), methode:sel(c[F.methode]), verre:sel(c[F.verre]),
       profil:(c[F.profil]||[]).map(sel), note:c[F.note]||0, source:c[F.source]||"", lien:c[F.lien]||"", date:c[F.date]||"", prop:c[F.prop]||"", etapes:c[F.etapes]||"", ajust:c[F.ajust]||"",
       ingList, missing:ingList.filter(i => !i.stock)};
@@ -534,7 +541,7 @@ function pass(r, skip){
     if (g === "profil"){ for (const p of fs.profil) if (!r.profil.includes(p)) return false; }
     else if (!fs[g].has(r[g])) return false;
   }
-  if (fs.ing && !r.ingList.some(i => i.id === fs.ing)) return false;
+  if (fs.ing && !r.ingList.some(i => i.type === fs.ing)) return false;
   if (fs.note > 0 && r.note < fs.note) return false;
   if (fs.note === -1 && r.note) return false;
   return true;
@@ -548,7 +555,7 @@ function renderRecettes(){
       return `<button type="button" class="pill${n||fs[g].has(v)?"":" zero"}" data-g="${g}" data-v="${esc(v)}" aria-pressed="${fs[g].has(v)}">${esc(v)}<span class="n">${n}</span></button>`;
     }).join("");
   }
-  const used = new Map(); recipes.forEach(r => r.ingList.forEach(i => used.set(i.id, i.nom)));
+  const used = new Map(); recipes.forEach(r => r.ingList.forEach(i => used.set(i.type, i.nom)));
   $("ingsel").innerHTML = `<option value="">Tous</option>` + [...used].sort((a,b) => cmp(a[1],b[1])).map(([id,n]) => `<option value="${esc(id)}"${fs.ing===id?" selected":""}>${esc(n)}</option>`).join("");
   const out = recipes.filter(r => pass(r));
   out.sort(fs.sort === "nom" ? (a,b) => cmp(a.nom,b.nom) : fs.sort === "date" ? (a,b) => (b.date||"").localeCompare(a.date||"") || cmp(a.nom,b.nom) : byNote);
@@ -582,7 +589,8 @@ function renderEssais(){
 /* ---------- Bar : recherche, fiches, inventaire ---------- */
 const cbKey = s => { const d = String(s||"").replace(/[^0-9A-Za-z]/g,""); return d.length === 13 && d[0] === "0" ? d.slice(1) : d; };
 const today = () => new Date().toLocaleDateString("en-CA");
-const usesOf = i => recipes.filter(r => r.ingList.some(x => x.id === i.id));
+const usesOf = i => recipes.filter(r => r.ingList.some(x => x.type === typeKey(i.nom)));
+const brandList = list => list.map(b => b.marque || b.nom).join(", ");
 function badges(i){ return (i.rach ? `<span class="stat st-run">À racheter</span>` : "") + (i.stock ? "" : `<span class="stat st-todo">Hors stock</span>`); }
 function prodRow(i, extra){
   return `<li><button type="button" class="row prow" data-prod="${esc(i.id)}"><span class="txt"><span class="nm">${esc(i.nom)}</span>
@@ -625,7 +633,8 @@ function renderBar(){
     return;
   }
   const buyRach = rach.slice().sort((a,b) => cmp(a.nom,b.nom));
-  const buyOut = out.filter(i => !i.rach).map(i => ({i, uses:usesOf(i), unlock:recipes.filter(r => r.missing.length === 1 && r.missing[0].id === i.id)}))
+  const outTypes = [...types].filter(([k, list]) => !list.some(b => b.stock) && !list.some(b => b.rach)).map(([k, list]) => list[0]);
+  const buyOut = outTypes.map(i => ({i, uses:usesOf(i), unlock:recipes.filter(r => r.missing.length === 1 && r.missing[0].type === typeKey(i.nom))}))
     .filter(x => x.uses.length).sort((a,b) => (b.unlock.length - a.unlock.length) || (b.uses.length - a.uses.length) || cmp(a.i.nom,b.i.nom));
   const where = i => i.ou ? `<span class="small">${IC.cart} ${esc(i.ou)}</span>` : "";
   const items = buyRach.map(i => prodRow(i, where(i))).concat(buyOut.map(x => prodRow(x.i,
@@ -723,9 +732,9 @@ function renderAnalyses(){
     h = `<div class="grid2">${foldCard("ana-notes", IC.starh + "Répartition des notes", (rated.length ? bars(dist) : `<div class="empty"><b>Aucune recette notée.</b><span>Ajoute une note dans Airtable.</span></div>`) + `<p class="help">${plural(n - rated.length,"recette non notée","recettes non notées")}.</p>`)}
       ${foldCard("ana-top", IC.checkh + "Les mieux notées", `<ul class="rows">${top.length ? top.map(r => row(r)).join("") : empty("Aucune recette notée.","")}</ul>`)}</div>`;
   } else {
-    const use = new Map(); recipes.forEach(r => r.ingList.forEach(i => use.set(i.id, {i, n:(use.get(i.id)?.n||0)+1})));
+    const use = new Map(); recipes.forEach(r => r.ingList.forEach(i => use.set(i.type, {i, n:(use.get(i.type)?.n||0)+1})));
     const top = [...use.values()].sort((a,b) => (b.n-a.n) || cmp(a.i.nom,b.i.nom)).slice(0,12);
-    h = foldCard("ana-ings", IC.basketh + "Ingrédients les plus utilisés", bars(top.map(x => [x.i.nom + (x.i.stock ? "" : " · hors stock"), x.n, x.i.stock ? "" : "mut"])) + `<p class="help">Nombre de recettes qui utilisent chaque ingrédient. En gris : hors stock.</p>`);
+    h = foldCard("ana-ings", IC.basketh + "Ingrédients les plus utilisés", bars(top.map(x => [x.i.nom + (x.i.stock ? "" : " · hors stock"), x.n, x.i.stock ? "" : "mut"])) + `<p class="help">Nombre de recettes qui utilisent chaque ingrédient, toutes marques confondues. En gris : aucune bouteille en stock.</p>`);
   }
   $("ana-view").innerHTML = h;
 }
@@ -755,7 +764,7 @@ function fillSheet(r){
     ${r.prop ? `<section><h3>${IC.scalesh}Proportions <span class="help">· ${unit === "oz" ? "en onces" : "en millilitres"}</span></h3><ul class="spec">${propHTML(r.prop)}</ul></section>` : ""}
     ${r.etapes ? `<section><h3>${IC.stepsh}Étapes</h3>${stepsHTML(r.etapes)}</section>` : ""}
     ${r.ajust ? `<section><h3>${IC.noteh}Ajustements</h3><p class="notes">${esc(r.ajust.trim())}</p></section>` : ""}
-    ${r.ingList.length ? `<section><h3>${IC.basketh}Ingrédients liés</h3><div class="chips">${r.ingList.map(i => `<button type="button" class="pchip${i.stock?"":" out"}${i.rach?" rach":""}" data-prod="${esc(i.id)}">${esc(i.nom)}${i.stock?"":" · hors stock"}</button>`).join("")}</div></section>` : ""}
+    ${r.ingList.length ? `<section><h3>${IC.basketh}Ingrédients liés</h3><div class="chips">${r.ingList.map(i => `<button type="button" class="pchip${i.stock?"":" out"}${i.rach?" rach":""}" data-prod="${esc((i.avail[0]||{}).id || i.id)}">${esc(i.nom)}${i.unknown ? "" : i.stock ? (i.avail.some(b => b.marque) ? " · " + esc(brandList(i.avail)) : "") : " · hors stock"}</button>`).join("")}</div><p class="help">N'importe quelle marque en stock fait l'affaire; les marques entre parenthèses dans les proportions sont des suggestions.</p></section>` : ""}
     <section class="src"><div>${IC.book}<span>${r.type?esc(r.type)+". ":""}${esc(r.source)||"Source non précisée"}</span></div>${link}${r.date?`<div>${IC.cal}<span>Ajoutée le ${esc(fmtDate(r.date))}</span></div>`:""}</section>`;
 }
 function showSheet(){ const d = $("sheet"); if (!d.open) d.showModal(); $("sh-body").scrollTop = 0; }
@@ -774,7 +783,7 @@ function prodSheet(i, msg){
   $("sh-body").innerHTML = `
     ${msg ? `<div class="ok-msg">${IC.check}<span>${esc(msg)}</span></div>` : ""}
     <dl class="kv">
-      <dt>Nom</dt>${dd(i.nom,"—")}
+      <dt>Ingrédient</dt>${dd(i.nom,"—")}
       <dt>Marque</dt>${dd(i.marque,"Non indiquée")}
       <dt>Catégorie</dt>${dd(i.cat,"Non indiquée")}
       <dt>Date d'achat</dt>${dd(i.achat ? fmtDate(i.achat) : "","Non indiquée")}
@@ -783,6 +792,7 @@ function prodSheet(i, msg){
       ${i.abv !== null ? `<dt>Alcool</dt><dd>${(i.abv*100).toLocaleString("fr-CA",{maximumFractionDigits:1})} %</dd>` : ""}
       ${i.ou ? `<dt>Où l'acheter</dt><dd>${esc(i.ou)}</dd>` : ""}
     </dl>
+    ${(() => { const sib = (types.get(typeKey(i.nom)) || []).filter(b => b.id !== i.id); return sib.length ? `<section><h3>${IC.basketh}Autres ${esc(i.nom)} au bar</h3><div class="chips">${sib.map(b => `<button type="button" class="pchip${b.stock?"":" out"}${b.rach?" rach":""}" data-prod="${esc(b.id)}">${esc(b.marque || b.nom)}${b.stock?"":" · hors stock"}</button>`).join("")}</div></section>` : ""; })()}
     ${i.notes ? `<section><h3>${IC.noteh}Notes</h3><p class="notes">${esc(i.notes.trim())}</p></section>` : ""}
     <div class="btns">
       <button type="button" class="btn main" data-rach="${esc(i.id)}"${w?"":" disabled"}>${IC.cart}${i.rach ? "Retirer de « À racheter »" : "Mettre dans « À racheter »"}</button>
@@ -803,8 +813,10 @@ function formSheet(i, draft){
   $("sh-title").textContent = i ? "Modifier la fiche" : "Nouveau produit";
   $("sh-meta").innerHTML = i ? `<span>${esc(i.nom)}</span>` : `<span>Sera ajouté à la table Ingrédients d'Airtable.</span>`;
   $("sh-body").innerHTML = `<form class="pform" id="pform" novalidate>
-    <div class="field"><label class="lbl" for="f-nom">Nom</label><input id="f-nom" type="text" value="${esc(v.nom)}" autocomplete="off" required></div>
-    <div class="field"><label class="lbl" for="f-marque">Marque / précision</label><input id="f-marque" type="text" value="${esc(v.marque)}" autocomplete="off"></div>
+    <div class="field"><label class="lbl" for="f-nom">Ingrédient</label><input id="f-nom" type="text" value="${esc(v.nom)}" autocomplete="off" list="typelist" required>
+      <datalist id="typelist">${[...types.values()].map(l => l[0].nom).sort(cmp).map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+      <p class="help">Le nom générique (Gin, Tequila…), pas la marque. Reprends un nom existant pour que la bouteille compte dans les recettes.</p></div>
+    <div class="field"><label class="lbl" for="f-marque">Marque</label><input id="f-marque" type="text" value="${esc(v.marque)}" autocomplete="off"></div>
     <div class="fields">
       <div class="field"><label class="lbl" for="f-cat">Catégorie</label><select id="f-cat">${cats.map(c => `<option${c===v.cat?" selected":""}>${esc(c)}</option>`).join("")}</select></div>
       <div class="field"><label class="lbl" for="f-achat">Date d'achat</label><input id="f-achat" type="date" value="${esc(v.achat)}"></div>
