@@ -195,6 +195,13 @@ details.more .inner{display:flex;flex-direction:column;gap:16px;padding-top:8px}
 .ok-msg{display:flex;gap:8px;align-items:flex-start;padding:12px;border-radius:8px;font:400 14px/20px var(--font);background:var(--accent-08);border:1px solid var(--accent-35);color:var(--accent-txt)}
 .ok-msg .ic{margin-top:2px}
 
+details.fold{display:block}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;margin:-4px 0}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{flex:1}
+details.fold .cnt{font:400 14px/20px var(--font);color:var(--mut)}
+details.fold .foldbody{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+
 /* ---------- Réglages ---------- */
 .set{display:flex;flex-direction:column;gap:8px}
 .status{display:flex;gap:8px;align-items:flex-start;font:400 14px/20px var(--font)}
@@ -320,15 +327,34 @@ ol.steps li::marker{font-weight:700}
   <section data-v="bar" aria-labelledby="t-bar">
     <div class="ph"><h1 id="t-bar">Bar</h1><p id="bar-sum"></p></div>
     <div class="card">
-      <div class="search"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input id="pq" type="search" placeholder="Produit, marque ou code-barres…" autocomplete="off" aria-label="Chercher un produit"></div>
+      <div class="seg" id="pqmode" role="group" aria-label="Chercher par">
+        <button type="button" data-m="nom" aria-pressed="true">Nom</button>
+        <button type="button" data-m="marque" aria-pressed="false">Marque</button>
+        <button type="button" data-m="cb" aria-pressed="false">Code-barres</button>
+      </div>
+      <div class="search"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input id="pq" type="search" placeholder="Nom du produit" autocomplete="off" aria-label="Chercher un produit par nom"></div>
       <div class="btns"><button class="btn main" id="scanbtn" type="button"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,48V88a8,8,0,0,1-16,0V56H184a8,8,0,0,1,0-16h40A8,8,0,0,1,232,48ZM72,200H40V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16Zm152-40a8,8,0,0,0-8,8v32H184a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,224,160ZM32,96a8,8,0,0,0,8-8V56H72a8,8,0,0,0,0-16H32a8,8,0,0,0-8,8V88A8,8,0,0,0,32,96ZM80,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,80,80Zm104,88V88a8,8,0,0,0-16,0v80a8,8,0,0,0,16,0ZM144,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,144,80Zm-32,0a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,112,80Z"/></svg>Scanner un code-barres</button>
         <button class="btn" id="addbtn" type="button"><svg class="ic" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48-88a8,8,0,0,1-8,8H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32A8,8,0,0,1,176,128Z"/></svg>Ajouter un produit</button></div>
       <p class="help" id="writehelp" hidden></p>
     </div>
     <div class="card" id="presults" hidden><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><span id="prtitle">Résultats</span></h2><ul class="inglist" id="plist"></ul></div>
     <div class="grid2" id="barmain">
-      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M104,216a16,16,0,1,1-16-16A16,16,0,0,1,104,216Zm88-16a16,16,0,1,0,16,16A16,16,0,0,0,192,200ZM239.71,74.14l-25.64,92.28A24.06,24.06,0,0,1,191,184H92.16A24.06,24.06,0,0,1,69,166.42L33.92,40H16a8,8,0,0,1,0-16H40a8,8,0,0,1,7.71,5.86L57.19,64H232a8,8,0,0,1,7.71,10.14ZM221.47,80H61.64l22.81,82.14A8,8,0,0,0,92.16,168H191a8,8,0,0,0,7.71-5.86Z"/></svg>À racheter</h2><p class="help">Les produits cochés « À racheter », puis les ingrédients hors stock de tes recettes, ceux qui débloquent le plus de recettes d'abord.</p><ul class="inglist" id="buy"></ul></div>
-      <div class="card"><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/></svg>Inventaire</h2><p class="help">Touche un produit pour ouvrir sa fiche. En pointillé : hors stock. En bleu : à racheter.</p><div class="cats" id="stock"></div></div>
+      <details class="card fold" id="fold-buy" open>
+        <summary><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M104,216a16,16,0,1,1-16-16A16,16,0,0,1,104,216Zm88-16a16,16,0,1,0,16,16A16,16,0,0,0,192,200ZM239.71,74.14l-25.64,92.28A24.06,24.06,0,0,1,191,184H92.16A24.06,24.06,0,0,1,69,166.42L33.92,40H16a8,8,0,0,1,0-16H40a8,8,0,0,1,7.71,5.86L57.19,64H232a8,8,0,0,1,7.71,10.14ZM221.47,80H61.64l22.81,82.14A8,8,0,0,0,92.16,168H191a8,8,0,0,0,7.71-5.86Z"/></svg>À racheter <span class="cnt" id="buycount"></span></h2><svg class="ic caret" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary>
+        <div class="foldbody"><p class="help">Les produits cochés « À racheter », puis les ingrédients hors stock de tes recettes, ceux qui débloquent le plus de recettes d'abord.</p><ul class="inglist" id="buy"></ul></div>
+      </details>
+      <details class="card fold" id="fold-inv" open>
+        <summary><h2><svg class="ic hd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"/></svg>Inventaire <span class="cnt" id="invcount"></span></h2><svg class="ic caret" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></summary>
+        <div class="foldbody">
+          <div class="seg" id="invmode" role="group" aria-label="Afficher l'inventaire par">
+            <button type="button" data-g="cat" aria-pressed="true">Catégorie</button>
+            <button type="button" data-g="marque" aria-pressed="false">Marque</button>
+            <button type="button" data-g="nom" aria-pressed="false">Nom</button>
+          </div>
+          <p class="help">Touche un produit pour ouvrir sa fiche. En pointillé : hors stock. En bleu : à racheter.</p>
+          <div class="cats" id="stock"></div>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -559,11 +585,25 @@ function prodRow(i, extra){
     <span class="mt">${i.marque?`<span>${esc(i.marque)}</span>`:""}<span>${esc(i.cat)}</span>${i.cb?`<span class="lb">${IC.barcode}${esc(i.cb)}</span>`:""}</span>
     ${badges(i) ? `<span class="badges">${badges(i)}</span>` : ""}${extra||""}</span>${IC.caret}</button></li>`;
 }
-function prodMatch(q){
-  const k = cbKey(q);
-  if (/^\d{6,}$/.test(k)) return ings.filter(i => cbKey(i.cb) === k || cbKey(i.cb).includes(k));
+function prodMatch(q, mode){
+  if (mode === "cb"){ const k = cbKey(q); return k ? ings.filter(i => i.cb && cbKey(i.cb).includes(k)) : []; }
   const words = fold(q).split(/\s+/).filter(Boolean);
-  return ings.filter(i => { const hay = fold([i.nom,i.marque,i.cat,i.ou,i.notes,i.cb].join(" ")); return words.every(w => hay.includes(w)); });
+  const field = mode === "marque" ? (i => i.marque) : mode === "nom" ? (i => i.nom) : (i => [i.nom,i.marque].join(" "));
+  return ings.filter(i => { const hay = fold(field(i)); return words.every(w => hay.includes(w)); });
+}
+const PQ = {nom:{label:"le nom", ph:"Nom du produit", aria:"par nom", im:"text"}, marque:{label:"la marque", ph:"Marque", aria:"par marque", im:"text"}, cb:{label:"le code-barres", ph:"Chiffres du code-barres", aria:"par code-barres", im:"numeric"}};
+let pqMode = PQ[store.get("carnet.pqmode")] ? store.get("carnet.pqmode") : "nom";
+let invMode = ["cat","marque","nom"].includes(store.get("carnet.invmode")) ? store.get("carnet.invmode") : "cat";
+function applyPqMode(){
+  $$("#pqmode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === pqMode));
+  const m = PQ[pqMode], el = $("pq"); el.placeholder = m.ph; el.setAttribute("aria-label", "Chercher un produit " + m.aria); el.setAttribute("inputmode", m.im);
+}
+function invGroups(list){
+  const g = new Map(), add = (k,i) => { if (!g.has(k)) g.set(k, []); g.get(k).push(i); };
+  if (invMode === "marque") list.forEach(i => add(i.marque || "", i));
+  else if (invMode === "nom") list.forEach(i => { const c = fold(i.nom).charAt(0).toUpperCase(); add(/[A-Z]/.test(c) ? c : "#", i); });
+  else list.forEach(i => add(i.cat, i));
+  return [...g].sort((a,b) => (a[0] === "") - (b[0] === "") || cmp(a[0], b[0]));
 }
 function renderBar(){
   const out = ings.filter(i => !i.stock), inS = ings.filter(i => i.stock), rach = ings.filter(i => i.rach);
@@ -572,12 +612,12 @@ function renderBar(){
   const q = ($("pq").value || "").trim();
   $("presults").hidden = !q; $("barmain").hidden = !!q;
   if (q){
-    const res = prodMatch(q).sort((a,b) => cmp(a.nom,b.nom));
-    $("prtitle").textContent = res.length ? `${plural(res.length,"produit","produits")} pour « ${q} »` : `Rien pour « ${q} »`;
-    const isCode = /^\d{6,}$/.test(cbKey(q));
+    const res = prodMatch(q, pqMode).sort((a,b) => cmp(a.nom,b.nom));
+    $("prtitle").textContent = res.length ? `${plural(res.length,"produit","produits")} dont ${PQ[pqMode].label} contient « ${q} »` : `Rien dont ${PQ[pqMode].label} contient « ${q} »`;
+    const other = pqMode === "nom" ? "Essaie la recherche par marque." : pqMode === "marque" ? "La marque n'est pas indiquée sur toutes les fiches. Essaie par nom." : "Ce code-barres n'est dans aucune fiche. Scanne-le pour l'associer à un produit.";
     $("plist").innerHTML = res.length ? res.map(i => prodRow(i)).join("") :
-      `<li class="empty"><b>Aucun produit ne correspond.</b><span>${isCode ? "Ce code-barres n'est dans aucune fiche." : "Vérifie l'orthographe ou cherche par marque."}</span>
-       <button type="button" class="btn main" data-addq>${IC.plus}Ajouter « ${esc(q)} »</button></li>`;
+      `<li class="empty"><b>Aucun produit ne correspond.</b><span>${other}</span>
+       <button type="button" class="btn main" data-addq>${IC.plus}Ajouter un produit avec ${PQ[pqMode].label} « ${esc(q)} »</button></li>`;
     return;
   }
   const buyRach = rach.slice().sort((a,b) => cmp(a.nom,b.nom));
@@ -586,9 +626,12 @@ function renderBar(){
   const where = i => i.ou ? `<span class="small">${IC.cart} ${esc(i.ou)}</span>` : "";
   const items = buyRach.map(i => prodRow(i, where(i))).concat(buyOut.map(x => prodRow(x.i,
     `<span class="small">${x.unlock.length ? "Débloque : " + x.unlock.map(r => esc(r.nom)).join(", ") : "Utilisé dans : " + x.uses.map(r => esc(r.nom)).join(", ")}</span>${where(x.i)}`)));
+  $("buycount").textContent = "· " + items.length;
+  $("invcount").textContent = "· " + ings.length;
+  $$("#invmode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === invMode));
   $("buy").innerHTML = items.length ? items.join("") : `<li class="empty"><b>Rien à racheter.</b><span>Aucun produit coché « À racheter », et tous les ingrédients de tes recettes sont en stock.</span></li>`;
-  const cats = new Map(); ings.forEach(i => { if (!cats.has(i.cat)) cats.set(i.cat, []); cats.get(i.cat).push(i); });
-  $("stock").innerHTML = ings.length ? [...cats].sort((a,b) => cmp(a[0],b[0])).map(([c,list]) => `<div class="cat"><h3>${esc(c)} · ${list.filter(i=>i.stock).length} en stock</h3><div class="chips">${list.sort((a,b)=>cmp(a.nom,b.nom)).map(i =>
+  const head = (k, list) => invMode === "cat" ? `${esc(k)} · ${list.filter(i => i.stock).length} en stock` : invMode === "marque" ? (k ? `${esc(k)} · ${list.length}` : `Marque non indiquée · ${list.length}`) : `${esc(k)} · ${list.length}`;
+  $("stock").innerHTML = ings.length ? invGroups(ings).map(([k,list]) => `<div class="cat"><h3>${head(k,list)}</h3><div class="chips">${list.sort((a,b)=>cmp(a.nom,b.nom)).map(i =>
       `<button type="button" class="pchip${i.stock?"":" out"}${i.rach?" rach":""}" data-prod="${esc(i.id)}">${i.rach?IC.cart:""}${esc(i.nom)}</button>`).join("")}</div></div>`).join("")
     : `<div class="empty"><b>Aucun produit.</b><span>Ajoute un produit ou charge ta base depuis Airtable.</span></div>`;
 }
@@ -826,7 +869,7 @@ async function handleCode(raw){
 }
 function renderAssoc(q){
   const ul = $("aslist"); if (!ul) return;
-  const list = (q ? prodMatch(q) : ings.filter(i => !i.cb && i.cat === "Spiritueux").concat(ings.filter(i => !i.cb && i.cat !== "Spiritueux"))).slice(0, 8);
+  const list = (q ? prodMatch(q, "nommarque") : ings.filter(i => !i.cb && i.cat === "Spiritueux").concat(ings.filter(i => !i.cb && i.cat !== "Spiritueux"))).slice(0, 8);
   ul.innerHTML = list.length ? list.map(i => `<li><button type="button" class="row prow" data-assoc="${esc(i.id)}"><span class="txt"><span class="nm">${esc(i.nom)}</span><span class="mt">${i.marque?`<span>${esc(i.marque)}</span>`:""}<span>${esc(i.cat)}</span>${i.cb?`<span>déjà un code</span>`:""}</span></span>${IC.caret}</button></li>`).join("")
     : `<li class="empty"><b>Aucun produit ne correspond.</b><span>Ajoute plutôt un nouveau produit.</span></li>`;
 }
@@ -902,7 +945,7 @@ document.addEventListener("click", e => {
   const nc = e.target.closest("[data-newcode]"); if (nc){ formSheet(null, {cb:nc.dataset.newcode}); return; }
   if (e.target.closest("[data-rescan]")){ scanSheet(sheetState.ctx || {kind:"find"}); return; }
   const as = e.target.closest("[data-assoc]"); if (as){ assocTo(as.dataset.assoc); return; }
-  if (e.target.closest("[data-addq]")){ const q = $("pq").value.trim(); formSheet(null, /^\d{6,}$/.test(cbKey(q)) ? {cb:q} : {nom:q}); return; }
+  if (e.target.closest("[data-addq]")){ const q = $("pq").value.trim(); formSheet(null, pqMode === "cb" ? {cb:q} : pqMode === "marque" ? {marque:q} : {nom:q}); return; }
   const env = e.target.closest("[data-env]"); if (env){ const v = env.dataset.env; envies.has(v) ? envies.delete(v) : envies.add(v); renderSoir(); return; }
   if (e.target.closest("[data-clear-env]")){ envies.clear(); renderSoir(); return; }
   const p = e.target.closest(".pill[data-g]"); if (p){ const s = fs[p.dataset.g], v = p.dataset.v; s.has(v) ? s.delete(v) : s.add(v); renderRecettes(); return; }
@@ -916,6 +959,10 @@ $("notesel").addEventListener("change", e => { fs.note = +e.target.value; render
 $("sortsel").addEventListener("change", e => { fs.sort = e.target.value; renderRecettes(); });
 $("reset").addEventListener("click", resetFilters);
 $("pq").addEventListener("input", renderBar);
+$("pqmode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pqMode = b.dataset.m; store.set("carnet.pqmode", pqMode); applyPqMode(); renderBar(); $("pq").focus(); });
+$("invmode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; invMode = b.dataset.g; store.set("carnet.invmode", invMode); renderBar(); });
+["fold-buy","fold-inv"].forEach(id => { const d = $(id); if (store.get("carnet." + id) === "0") d.open = false; d.addEventListener("toggle", () => store.set("carnet." + id, d.open ? "1" : "0")); });
+applyPqMode();
 $("scanbtn").addEventListener("click", () => scanSheet({kind:"find"}));
 $("addbtn").addEventListener("click", () => formSheet(null));
 document.addEventListener("submit", e => {
